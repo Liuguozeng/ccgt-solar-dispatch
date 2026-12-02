@@ -9,5 +9,5 @@
     {"name": "Liu, Guo-Zeng", "affiliation": "Changchun Institute of Applied Chemistry, Chinese Academy of Sciences; University of Science and Technology of China"}
   ],
   "keywords": ["combined-cycle gas turbines", "solar generation", "nitrogen oxides", "steam headers", "unit commitment", "power system dispatch"],
-  "description": "Python software and derived US power-plant data for reproducing eleven tables and thirteen figures on solar load troughs, gas-turbine restarts, afternoon emissions and the role of steam-header configuration in dispatch."
+  "description": "Python software and derived US power-plant data for reproducing eleven tables and twelve data figures on solar load troughs, gas-turbine restarts, afternoon emissions and the role of steam-header configuration in dispatch."
 }

@@ -4,6 +4,7 @@ from pathlib import Path
 import struct
 import zipfile
 
+import matplotlib.patheffects as pe
 import numpy as np
 from matplotlib.collections import PolyCollection
 from matplotlib.patches import Rectangle
@@ -97,7 +98,7 @@ def draw_fleet_map(fig, geo_dir, counties_df, blocks_df):
     county_shapes = _read_census_zip(geo_dir / "cb_2023_us_county_20m.zip")
     state_shapes = _read_census_zip(geo_dir / "cb_2023_us_state_20m.zip")
 
-    ax_map = fig.add_axes([0.022, 0.598, 0.470, 0.236])
+    ax_map = fig.add_axes([0.022, 0.599, 0.470, 0.280])
     ax_map.set_axis_off()
 
     c_polys, c_fcs = [], []
@@ -247,6 +248,6 @@ def draw_fleet_map(fig, geo_dir, counties_df, blocks_df):
             fontsize=5.8,
             fontweight="bold",
             color=CHARCOAL,
-            bbox=dict(boxstyle="round,pad=0.14", facecolor=WHITE, alpha=0.98, edgecolor=MIST, lw=0.45),
+            path_effects=[pe.withStroke(linewidth=1.8, foreground=WHITE)],
             zorder=15,
         )

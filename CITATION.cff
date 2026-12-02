@@ -5,7 +5,7 @@ type: software
 license: MIT
 abstract: >-
   Python software and derived US power-plant data for reproducing eleven tables
-  and thirteen figures on solar load troughs, gas-turbine restarts, afternoon
+  and twelve data figures on solar load troughs, gas-turbine restarts, afternoon
   emissions and the role of steam-header configuration in dispatch.
 keywords:
   - combined-cycle gas turbines

@@ -8,15 +8,15 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm, to_rgb
-from matplotlib.patches import Circle, FancyBboxPatch, PathPatch, Rectangle
+from matplotlib.patches import PathPatch
 from matplotlib.path import Path as MplPath
 from scipy.stats import gaussian_kde
 
 # Figure palette
-CHARCOAL = "#1E2A34"  # Net system outcomes, primary academic ink, headings, axes
+CHARCOAL = "#1E2A34"  # Headings, axes, net system outcomes
 SLATE_DARK = "#364857"  # Strong structural neutral
 SLATE = "#5F707D"  # Historical baselines, Hold, overnight reference
-MUTE = "#6B7A86"  # Subtitles, secondary annotations
+MUTE = "#6B7A86"  # Secondary annotations
 MIST = "#CFD8E0"  # Subtle borders, inactive elements
 RULE = "#DCE3E9"  # Hairline grid / divider
 SURFACE = "#F4F7FA"  # Soft neutral panel card fill
@@ -50,14 +50,14 @@ def tint(hex_color: str, alpha_mix: float = 0.25) -> tuple[float, float, float]:
 
 
 CMAP_FJORD = LinearSegmentedColormap.from_list(
-    "fjord_seq", [WHITE, "#EDF3F8", "#C4D8E8", "#7BA2BE", "#285B7E", "#173954"], N=256
+    "fjord_seq", [WHITE, FJORD_TINT, FJORD_ICE, FJORD_MID, FJORD, FJORD_DEEP], N=256
 )
 CMAP_ROSE = LinearSegmentedColormap.from_list(
-    "rose_seq", [WHITE, "#FAF0F1", "#EED0D4", "#D68E95", "#B85860", "#89323B"], N=256
+    "rose_seq", [WHITE, ROSE_TINT, ROSE_BLUSH, ROSE_MID, ROSE, ROSE_DEEP], N=256
 )
 CMAP_FJORD_ROSE = LinearSegmentedColormap.from_list(
     "fjord_rose_div",
-    ["#1B4361", "#285B7E", "#7CA3BF", "#EAF1F7", "#FFFFFF", "#F9EDEF", "#E1A4AA", "#B85860", "#8D333C"],
+    [FJORD_DEEP, FJORD, FJORD_ICE, FJORD_TINT, WHITE, ROSE_TINT, ROSE_BLUSH, ROSE, ROSE_DEEP],
     N=256,
 )
 
@@ -77,6 +77,7 @@ def apply_figure_style() -> None:
             "pdf.fonttype": 42,
             "ps.fonttype": 42,
             "svg.fonttype": "none",
+            "svg.hashsalt": "ccgt-solar-dispatch",
             "axes.edgecolor": SLATE,
             "axes.linewidth": 0.65,
             "axes.labelcolor": CHARCOAL,
@@ -94,21 +95,38 @@ def apply_figure_style() -> None:
     )
 
 
-def create_figure(title: str, subtitle: str, width: float = 7.48, height: float = 7.45) -> plt.Figure:
+def create_figure(width: float = 7.48, height: float = 7.45) -> plt.Figure:
     apply_figure_style()
-    fig = plt.figure(figsize=(width, height), facecolor=WHITE)
-    fig.text(0.030, 0.968, title, fontsize=10.3, fontweight="bold", color=CHARCOAL, va="top", ha="left")
-    fig.text(0.030, 0.940, subtitle, fontsize=7.25, color=MUTE, va="top", ha="left")
-    line = mpl.lines.Line2D([0.030, 0.970], [0.923, 0.923], transform=fig.transFigure, color=RULE, lw=0.75)
-    fig.add_artist(line)
-    return fig
+    return plt.figure(figsize=(width, height), facecolor=WHITE)
 
 
-def panel_header(fig: plt.Figure, x: float, y: float, letter: str, title: str, subtitle: str = "") -> None:
-    fig.text(x, y, letter, fontsize=9.2, fontweight="bold", color=FJORD_DEEP, va="top", ha="left")
-    fig.text(x + 0.021, y, title, fontsize=8.1, fontweight="bold", color=CHARCOAL, va="top", ha="left")
-    if subtitle:
-        fig.text(x + 0.021, y - 0.020, subtitle, fontsize=6.45, color=MUTE, va="top", ha="left")
+def panel_header(fig: plt.Figure, x: float, y: float, letter: str, title: str) -> None:
+    fig.text(x, y, letter, fontsize=10.2, fontweight="bold", color=FJORD_DEEP, va="top")
+    fig.text(x + 0.026, y, title, fontsize=9.0, fontweight="bold", color=CHARCOAL, va="top")
+
+
+def draw_load_envelope(ax, density, limits):
+    """Draw the reported quantiles and a separate frequency rug for observed load bins."""
+    bins = density.drop_duplicates("load_fraction_bin").sort_values("load_fraction_bin")
+    centers = 50 * (bins.load_fraction_bin + bins.load_fraction_bin_upper)
+    keep = centers.between(*limits)
+    bins, centers = bins[keep], centers[keep]
+    # Leave gaps between nonadjacent bins with no empirical support.
+    groups = centers.diff().gt(2.01).cumsum()
+    for index, (_, group) in enumerate(bins.groupby(groups)):
+        x = centers.loc[group.index]
+        ax.fill_between(
+            x, group.p10, group.p90, color=FJORD_TINT, lw=0, label="10–90%" if index == 0 else None
+        )
+        ax.fill_between(x, group.p25, group.p75, color=FJORD_ICE, lw=0, label="IQR" if index == 0 else None)
+    ax.vlines(
+        centers,
+        0.012,
+        0.022 + 0.035 * np.sqrt(bins.load_bin_hours / bins.load_bin_hours.max()),
+        transform=ax.get_xaxis_transform(),
+        colors=FJORD_MID,
+        lw=0.8,
+    )
 
 
 def style_axis(ax: plt.Axes, grid: str = "both") -> None:
@@ -131,9 +149,16 @@ def save_figure(fig: plt.Figure, stem: Path, dpi: int = 450) -> list[Path]:
     stem.parent.mkdir(parents=True, exist_ok=True)
     paths = [stem.with_suffix(ext) for ext in (".pdf", ".svg", ".png")]
     try:
+        metadata = {".png": {"Software": None}, ".pdf": {"CreationDate": None}, ".svg": {"Date": None}}
         for path in paths:
-            options = {"dpi": dpi, "metadata": {"Software": None}} if path.suffix == ".png" else {}
-            fig.savefig(path, bbox_inches="tight", pad_inches=0.06, facecolor=WHITE, **options)
+            fig.savefig(
+                path,
+                dpi=dpi,
+                bbox_inches="tight",
+                pad_inches=0.06,
+                facecolor=WHITE,
+                metadata=metadata[path.suffix],
+            )
     finally:
         plt.close(fig)
     return paths
@@ -156,7 +181,7 @@ def draw_halfeye_horizontal(
     s = s[np.isfinite(s)]
     if len(s) < 8:
         return (np.nan, np.nan, np.nan)
-    q025, q16, q50, q84, q975 = np.quantile(s, [0.025, 0.16, 0.50, 0.84, 0.975])
+    q025, q25, q50, q75, q975 = np.quantile(s, [0.025, 0.25, 0.50, 0.75, 0.975])
     span = max(q975 - q025, 1e-6)
     xs = np.linspace(min(s.min(), q025 - 0.15 * span), max(s.max(), q975 + 0.15 * span), 220)
     if np.std(s) > 1e-9 and len(np.unique(np.round(s, 6))) >= 10:
@@ -168,7 +193,7 @@ def draw_halfeye_horizontal(
         )
     if show_interval:
         ax.plot([q025, q975], [y_base, y_base], color=CHARCOAL, lw=1.0, solid_capstyle="round", zorder=4)
-        ax.plot([q16, q84], [y_base, y_base], color=color, lw=2.3, solid_capstyle="round", zorder=5)
+        ax.plot([q25, q75], [y_base, y_base], color=color, lw=2.3, solid_capstyle="round", zorder=5)
         ax.scatter([q50], [y_base], s=20, facecolor=WHITE, edgecolor=CHARCOAL, lw=0.90, zorder=6)
     return float(q50), float(q025), float(q975)
 
@@ -210,70 +235,3 @@ def draw_alluvial_ribbon(
     ]
     patch = PathPatch(MplPath(verts, codes), facecolor=color, alpha=alpha, edgecolor="none", zorder=zorder)
     ax.add_patch(patch)
-
-
-def draw_manifold_glyph(
-    ax: plt.Axes,
-    cx: float,
-    cy: float,
-    blocks: list[tuple[int, int]],
-    w: float = 0.36,
-    h: float = 0.72,
-    active_color: str = FJORD,
-) -> None:
-    """Draw crisp vector CT->HRSG->ST block manifold schematic."""
-    n_blk = len(blocks)
-    gap = w * 0.14 if n_blk > 1 else 0.0
-    bw = (w - gap * (n_blk - 1)) / n_blk
-    x_start = cx - 0.5 * w
-    for bi, (k_on, n_tot) in enumerate(blocks):
-        bx = x_start + bi * (bw + gap)
-        by = cy - 0.5 * h
-        blk_on = k_on > 0
-        ax.add_patch(
-            FancyBboxPatch(
-                (bx, by),
-                bw,
-                h,
-                boxstyle="round,pad=0.01,rounding_size=0.04",
-                facecolor=SURFACE if blk_on else WHITE,
-                edgecolor=active_color if blk_on else MIST,
-                lw=0.85 if blk_on else 0.60,
-                zorder=3,
-            )
-        )
-        ct_w = bw * 0.36
-        ct_h = (h * 0.68) / max(n_tot, 1)
-        for ti in range(n_tot):
-            ty = by + h * 0.14 + ti * (ct_h * 1.12)
-            is_on = ti < k_on
-            ax.add_patch(
-                Rectangle(
-                    (bx + bw * 0.08, ty),
-                    ct_w,
-                    ct_h * 0.82,
-                    facecolor=active_color if is_on else WHITE,
-                    edgecolor=active_color if is_on else MIST,
-                    lw=0.65,
-                    zorder=4,
-                )
-            )
-            st_x = bx + bw * 0.76
-            st_y = cy
-            ax.plot(
-                [bx + bw * 0.08 + ct_w, st_x - bw * 0.12],
-                [ty + 0.41 * ct_h, st_y],
-                color=active_color if is_on else MIST,
-                lw=0.75 if is_on else 0.45,
-                zorder=3,
-            )
-        ax.add_patch(
-            Circle(
-                (bx + bw * 0.76, cy),
-                radius=min(bw * 0.14, h * 0.22),
-                facecolor=active_color if blk_on else WHITE,
-                edgecolor=active_color if blk_on else MIST,
-                lw=0.70,
-                zorder=4,
-            )
-        )

@@ -5,7 +5,7 @@ from pathlib import Path
 from . import main_figures as main
 from . import supp_figures as supp
 
-__all__ = ["render_all", "render_main_figures", "render_supp_figures", "render_graphical_abstract"]
+__all__ = ["render_all", "render_main_figures", "render_supp_figures"]
 
 
 def render_main_figures(data_dir, out_dir):
@@ -20,15 +20,6 @@ def render_supp_figures(data_dir, out_dir):
     return [path for figure in figures for path in figure(Path(data_dir), Path(out_dir))]
 
 
-def render_graphical_abstract(data_dir, out_dir):
-    """Write the graphical abstract in all three formats."""
-    return supp.graphical_abstract(Path(data_dir), Path(out_dir))
-
-
 def render_all(data_dir, out_dir):
-    """Write the thirteen manuscript figures to out_dir."""
-    return (
-        render_main_figures(data_dir, out_dir)
-        + render_graphical_abstract(data_dir, out_dir)
-        + render_supp_figures(data_dir, out_dir)
-    )
+    """Write all twelve manuscript data figures to out_dir."""
+    return render_main_figures(data_dir, out_dir) + render_supp_figures(data_dir, out_dir)

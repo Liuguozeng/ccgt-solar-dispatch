@@ -15,8 +15,8 @@ jobs:
       - run: pip install -e ".[test]"
       - run: pytest -q
       - run: python scripts/reproduce_all.py --tables-only --out-dir "${{ runner.temp }}/ci_out"
-      - name: Render the graphical abstract
+      - name: Render supplementary Figure S3
         run: >-
           python -c "from pathlib import Path; import matplotlib; matplotlib.use('Agg');
-          from ccgt_dispatch.figures import render_graphical_abstract;
-          assert len(render_graphical_abstract(Path('data'), Path('${{ runner.temp }}/ci_figs'))) == 3"
+          from ccgt_dispatch.figures.supp_figures import figS3;
+          paths = figS3(Path('data'), Path('${{ runner.temp }}/ci_figs')); assert len(paths) == 3 and all(p.is_file() for p in paths)"

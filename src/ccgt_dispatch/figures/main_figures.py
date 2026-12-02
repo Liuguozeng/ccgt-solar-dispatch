@@ -1298,6 +1298,7 @@ def fig4(data_dir: Path, fig_dir: Path) -> list[Path]:
                 facecolor=tint(col_main, 0.32),
                 edgecolor=col_main,
                 lw=0.65,
+                hatch="///",
                 zorder=4,
             )
         )

@@ -1,0 +1,14 @@
+---
+cff-version: 1.2.0
+message: Please cite this software when reusing the code or derived evidence.
+type: software
+title: Solar Load Troughs Align Gas-Turbine Restarts with Afternoon Ozone Windows and Create a Steam-Header Dispatch Divide
+version: 1.0.0
+date-released: '2026-12-02'
+url: https://github.com/Liuguozeng/ccgt-solar-dispatch
+repository-code: https://github.com/Liuguozeng/ccgt-solar-dispatch
+authors:
+- family-names: Zhao
+  given-names: Di
+- family-names: Liu
+  given-names: Guo-Zeng

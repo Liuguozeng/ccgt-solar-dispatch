@@ -1,4 +1,4 @@
-"""Render individual groups or the complete set of manuscript plates."""
+"""Render individual groups or the complete set of manuscript figures."""
 
 from pathlib import Path
 
@@ -26,7 +26,7 @@ def render_graphical_abstract(data_dir, out_dir):
 
 
 def render_all(data_dir, out_dir):
-    """Write the thirteen manuscript plates to out_dir."""
+    """Write the thirteen manuscript figures to out_dir."""
     return (
         render_main_figures(data_dir, out_dir)
         + render_graphical_abstract(data_dir, out_dir)

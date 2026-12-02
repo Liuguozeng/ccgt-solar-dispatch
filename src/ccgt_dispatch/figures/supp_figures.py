@@ -1075,13 +1075,13 @@ def figS6(data_dir: Path, fig_dir: Path) -> list[Path]:
     )
 
     for opt_k, opt_lbl, col_o, off in opts:
-        v5, vm = [], []
+        vals_5k, vm = [], []
         for orc in oracles:
             r5 = s_5k[(s_5k["optimizer"] == opt_k) & (s_5k["scoring_model"] == orc)]
             rm = s_mn[(s_mn["optimizer"] == opt_k) & (s_mn["scoring_model"] == orc)]
-            v5.append(float(r5["replay_regret"].iloc[0]) if not r5.empty else 0.0)
+            vals_5k.append(float(r5["replay_regret"].iloc[0]) if not r5.empty else 0.0)
             vm.append(float(rm["replay_regret"].iloc[0]) if not rm.empty else 0.0)
-        ax_a1.bar(xo + off, v5, width=0.135, facecolor=col_o, edgecolor=CHARCOAL, lw=0.45, label=opt_lbl)
+        ax_a1.bar(xo + off, vals_5k, width=0.135, facecolor=col_o, edgecolor=CHARCOAL, lw=0.45, label=opt_lbl)
         ax_a2.bar(xo + off, vm, width=0.135, facecolor=col_o, edgecolor=CHARCOAL, lw=0.45, label=opt_lbl)
 
     ax_a1.set_xticks(xo, orc_short, fontsize=5.8)

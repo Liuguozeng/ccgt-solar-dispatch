@@ -33,7 +33,7 @@ Time-of-day comparisons use local standard time (LST). The primary afternoon win
 | `fig4_continuous_load_sharing_surface.csv` | Block A and B output (MW) and the corresponding hourly heat, CO₂ and NOₓ rates |
 | `fig4_multipath_crossover.csv` | Candidate and selected commitment paths by trough duration, demand (MW), reserve assumption and NOₓ price |
 | `fig4_steady_sweep_plant10682.csv` | The 751 load fractions, heat predictions (MMBtu/h) and unfired flags for Plant 10682, block 1, in Fig. 4b. The slope is the difference in heat divided by the difference in load fraction. |
-| `model_diagnostics_qr.json` | Eight fitted Jacobians, row weights and residual bases used in Fig. 4. The row-sum norm of their weighted cross-product measures residual overlap with the physical basis. |
+| `model_diagnostics_qr.json` | One Gram-preserving thin-QR upper-triangular $R$ factor per training period (`checkpoint`) and model head. The Jacobian and residual columns share 95 or 63 rows with unit weights. `original_rows` counts the training rows before compression. `full_projection_inf_norm` is the maximum absolute row sum of the full weighted Jacobian–residual cross-product. |
 
 ## Forecasts, policy evaluation and supplementary analyses
 
@@ -50,7 +50,9 @@ Time-of-day comparisons use local standard time (LST). The primary afternoon win
 | `fig6_wear_tipping_2d_gt_st.csv` | Counts and shares of windows changing policy over gas- and steam-turbine start-cost assumptions (USD/start) |
 | `fig6_pareto_frontier_dr.csv` | Targeted policy estimates by period, stratum and topology with stack and replacement emissions per entry |
 | `fig6_tmle_bootstrap_and_parents.parquet` | Owner summaries, bootstrap draws and policy contrasts for afternoon NOₓ (lb/entry) |
-| `owner_inference_inputs.json` | Owner gains (lb NOₓ/entry), topology, counts, pooled intraclass correlations and randomization settings. Records distinguish nonattainment, disjoint-owner, fleet and owner-by-topology comparisons. |
+| `owner_inference_inputs.json` | Owner gains (lb NOₓ/entry), topology, counts, pooled intraclass correlations and randomization settings. `nonattainment_exact_permutations` covers exact label assignments, including the disjoint-owner subset. `full_fleet_equal_owner` stores the seeded fleet permutations with equal owner weights. Separate groups cover weighted and owner-by-topology comparisons. |
 | `figS1_duct_hinge_profile.csv` | Held-out heat and CO₂ errors over candidate duct-firing and interior load-fraction knots |
 | `figS5_ba_marginal_emissions_atlas.csv` | Hourly balancing-authority marginal emissions slopes (t CO₂/MWh and lb NOₓ/MWh), underlying hours and generation |
 | `figS6_milp_cross_oracle_regret.parquet` | Shared-menu schedules replayed under four scoring models, with priced regret (USD/window) and minimum-NOₓ regret (lb/window) |
+
+**Data license.** The curated derived tables use [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/). The primary EPA, EIA, NOAA and U.S. Census source archives are in the U.S. federal public domain.

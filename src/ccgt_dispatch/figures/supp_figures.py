@@ -28,21 +28,21 @@ from .style import (
     RULE,
     SLATE,
     WHITE,
-    apply_editorial_rcparams,
+    apply_figure_style,
+    create_figure,
     draw_halfeye_horizontal,
     draw_manifold_glyph,
-    make_plate,
     make_zero_norm,
     panel_header,
-    save_plate,
+    save_figure,
     style_axis,
     tint,
 )
 
 
 def graphical_abstract(data_dir: Path, fig_dir: Path) -> list[Path]:
-    """Panoramic 2.5:1 Three-Zone Editorial Graphical Abstract."""
-    apply_editorial_rcparams()
+    """Summarize restart timing, steam-header configurations and dispatch outcomes."""
+    apply_figure_style()
     sol_df = load_table(data_dir, "fig1_solar_regime_migration")
     diu_df = load_table(data_dir, "fig1_diurnal_synchronization")
     dual_df = load_table(data_dir, "fig2_dualblock_consolidation")
@@ -65,7 +65,7 @@ def graphical_abstract(data_dir: Path, fig_dir: Path) -> list[Path]:
     for hx, htxt in headers:
         bg_ax.text(hx, 38.2, htxt, fontsize=8.1, fontweight="bold", color=CHARCOAL, va="top")
 
-    # --- Zone 1: Sunrise Entry (06-12) -> Afternoon [13:00, 18:00) Restart Wave ---
+    # Morning entries and afternoon restarts
     ax1 = fig.add_axes([0.036, 0.155, 0.262, 0.655])
     style_axis(ax1, grid="none")
     hr_s4 = sol_df[(sol_df["row_type"] == "hourly") & (sol_df["solar_regime"] == "S4_ge25pct")].sort_values(
@@ -113,7 +113,7 @@ def graphical_abstract(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax1.set_xticks([0, 6, 12, 18, 23], ["00", "06", "12", "18", "23"], fontsize=6.4)
     ax1.set_xlabel("Plant local standard time (h)", fontsize=6.8)
 
-    # --- Zone 2: Dual-Header 2x(2x1) + EquivGrey-Net vs Single-Header 2x1 ---
+    # Single- and dual-header configurations
     bal_s = dual_df[
         (dual_df["row_type"] == "plant_paired")
         & (dual_df["interior_dwell_h"] == 4.0)
@@ -158,7 +158,7 @@ def graphical_abstract(data_dir: Path, fig_dir: Path) -> list[Path]:
         color=ROSE_DEEP,
     )
 
-    # --- Zone 3: Top = 5,536 Nonattainment Stack->Grid->Net Waterfall; Bottom = Zero-Import Divide ---
+    # Stack emissions, grid offsets and zero-import dispatch
     ax3_top = fig.add_axes([0.715, 0.548, 0.258, 0.268])
     ax3_bot = fig.add_axes([0.715, 0.145, 0.258, 0.255])
     style_axis(ax3_top, grid="x")
@@ -204,7 +204,7 @@ def graphical_abstract(data_dir: Path, fig_dir: Path) -> list[Path]:
         / max(float(na_m.loc["Fuel-Min", "co2_ton"]), 1.0)
     )
 
-    # Horizontal waterfall: Stack cut (from 0 to d_stk_k), Grid offset (from d_stk_k to d_net_k), Net total (0 to d_net_k)
+    # The grid offset starts at the end of the stack contribution.
     ax3_top.axvline(0.0, color=CHARCOAL, lw=0.75, ls=":")
     ax3_top.barh(2, d_stk_k, left=0.0, height=0.52, facecolor=ROSE, edgecolor=CHARCOAL, lw=0.5)
     ax3_top.barh(1, d_grd_k, left=d_stk_k, height=0.52, facecolor=OCHRE, edgecolor=CHARCOAL, lw=0.5)
@@ -284,19 +284,20 @@ def graphical_abstract(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax3_bot.set_yticks([0, 1], ["Single", "Dual"], fontsize=6.0)
     ax3_bot.set_xlim(0, 102)
     ax3_bot.set_title(
-        r"0-import Min-$\mathrm{NO_x}$ reshaping (4.15×)", fontsize=5.55, fontweight="bold", pad=2.0
+        rf"0-import Min-$\mathrm{{NO_x}}$ reshaping ({du_ga / sg_ga:.2f}×)", fontsize=5.55, fontweight="bold", pad=2.0
     )
     ax3_bot.set_xlabel("Shifted nonattainment windows (%)", fontsize=5.7)
 
-    return save_plate(fig, fig_dir / "graphical_abstract", dpi=450)
+    return save_figure(fig, fig_dir / "graphical_abstract", dpi=450)
 
 
 def figS1(data_dir: Path, fig_dir: Path) -> list[Path]:
+    """Plot empirical heat-rate distributions and load-knot sensitivity."""
     duct = load_table(data_dir, "fig2_duct_hinge_envelopes")
     dens = load_table(data_dir, "fig2_steady_bin_density")
     prof = load_table(data_dir, "figS1_duct_hinge_profile")
 
-    fig = make_plate(
+    fig = create_figure(
         "Empirical steady-state heat-rate density and 5-fold parent-disjoint knot identifiability",
         "Six multi-train blocks (2D empirical hour density + load-support rug) & 2022\u20132024 parent-CV knot profile",
         width=7.48,
@@ -389,7 +390,7 @@ def figS1(data_dir: Path, fig_dir: Path) -> list[Path]:
                 columnspacing=0.6,
             )
 
-    # --- Panel g: Enriched 5-Fold CV Ribbons + Fold Quantiles ---
+    # Load-knot estimates across five validation folds
     panel_header(
         fig,
         0.036,
@@ -459,14 +460,15 @@ def figS1(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_g2.set_xlabel("Supplemental-firing anchor $u_{\\mathrm{duct}}$ (%)", fontsize=6.4)
     ax_g2.set_ylabel(r"CV Heat MSE ($\times 10^{-3}$/MW)", fontsize=6.2)
 
-    return save_plate(fig, fig_dir / "figS1_duct_hinge_six_blocks")
+    return save_figure(fig, fig_dir / "figS1_duct_hinge_six_blocks")
 
 
 def figS2(data_dir: Path, fig_dir: Path) -> list[Path]:
+    """Track afternoon restart timing across nineteen quarters."""
     diu = load_table(data_dir, "fig1_diurnal_synchronization")
     qh = diu[diu["row_type"] == "quarterly_hourly"].copy()
 
-    fig = make_plate(
+    fig = create_figure(
         "Quarterly afternoon restart synchronization across all 19 quarters (2022Q1\u20132026Q3)",
         "Median, IQR & p10\u2013p90 diurnal GT restart envelopes across entry/ozone strata & 19-quarter [13:00, 18:00) differential",
         width=7.48,
@@ -589,14 +591,15 @@ def figS2(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_e.set_ylim(0, 74)
     ax_e.legend(frameon=False, fontsize=5.8, loc="upper left", ncol=2)
 
-    return save_plate(fig, fig_dir / "figS2_quarterly_synchronization_19q")
+    return save_figure(fig, fig_dir / "figS2_quarterly_synchronization_19q")
 
 
 def figS3(data_dir: Path, fig_dir: Path) -> list[Path]:
+    """Compare donor support and model errors for unseen operators."""
     donor = load_table(data_dir, "fig5_donor_support_shrinkage")
     abl = matched_forecasts(load_table(data_dir, "fig5_ablation_and_conformal"))
 
-    fig = make_plate(
+    fig = create_figure(
         "Unseen hardware donor-parent shrinkage and eight-predictor architecture comparison",
         "Out-of-operator unseen block donor support & hourly RMSE across all 8 evaluated predictors (2025 unseen)",
         width=7.48,
@@ -768,14 +771,15 @@ def figS3(data_dir: Path, fig_dir: Path) -> list[Path]:
         frameon=True, facecolor=WHITE, framealpha=0.90, edgecolor="none", fontsize=5.5, loc="upper right"
     )
 
-    return save_plate(fig, fig_dir / "figS3_hardware_support_and_ablation")
+    return save_figure(fig, fig_dir / "figS3_hardware_support_and_ablation")
 
 
 def figS4(data_dir: Path, fig_dir: Path) -> list[Path]:
+    """Compare hourly forecast errors against ConfigGraph-Spline."""
     fb = matched_forecasts(load_table(data_dir, "fig5_prospective_benchmark"))
     sub_ct = fb[fb["scope"] == "Complete trajectories"].copy()
 
-    fig = make_plate(
+    fig = create_figure(
         "Seven-model out-of-time and unseen-operator benchmark relative to ConfigGraph-Spline",
         "Signed % hourly RMSE difference vs ConfigGraph-Spline (left of 0 = lower error than Spline; right margin lists EquivGrey-Net vs Spline)",
         width=7.48,
@@ -887,13 +891,14 @@ def figS4(data_dir: Path, fig_dir: Path) -> list[Path]:
                 handlelength=1.0,
             )
 
-    return save_plate(fig, fig_dir / "figS4_full_benchmark_dot_matrix")
+    return save_figure(fig, fig_dir / "figS4_full_benchmark_dot_matrix")
 
 
 def figS5(data_dir: Path, fig_dir: Path) -> list[Path]:
+    """Show balancing-authority marginal emissions by hour and region."""
     ba_df = load_table(data_dir, "figS5_ba_marginal_emissions_atlas")
 
-    fig = make_plate(
+    fig = create_figure(
         "Signed balancing-authority marginal emissions atlas and boundary distributions",
         r"51 BAs & 2,448 marginal cells (104.29M CEMS records; zero-centered scale preserving all 113 negative $\mathrm{NO_x}$ slopes)",
         width=7.48,
@@ -981,7 +986,7 @@ def figS5(data_dir: Path, fig_dir: Path) -> list[Path]:
         0.365,
         "b",
         "Signed afternoon [13:00, 18:00) replacement rates across all 51 BAs",
-        "Unclipped signed distributions retaining negative marginal slopes down to minimum cell values",
+        "Complete signed distributions retaining negative marginal slopes down to minimum cell values",
     )
     ax_b1 = fig.add_axes([0.215, 0.068, 0.340, 0.238])
     ax_b2 = fig.add_axes([0.615, 0.068, 0.340, 0.238])
@@ -1003,8 +1008,8 @@ def figS5(data_dir: Path, fig_dir: Path) -> list[Path]:
             .groupby("ba", as_index=False)[["co2_t_per_mwh", "nox_lb_per_mwh"]]
             .median()
         )
-        c_v = np.clip(sr["co2_t_per_mwh"].dropna().to_numpy(), -0.25, 1.35)
-        n_v = np.clip(sr["nox_lb_per_mwh"].dropna().to_numpy(), -0.35, 3.2)
+        c_v = sr["co2_t_per_mwh"].dropna().to_numpy()
+        n_v = sr["nox_lb_per_mwh"].dropna().to_numpy()
         draw_halfeye_horizontal(ax_b1, c_v, y_base=float(ri), height=0.55, color=col_r)
         draw_halfeye_horizontal(ax_b2, n_v, y_base=float(ri), height=0.55, color=col_r)
 
@@ -1015,11 +1020,11 @@ def figS5(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_b1.set_xlabel(r"Afternoon marginal $\mathrm{CO_2}$ (t / $\mathrm{MWh_{net}}$)", fontsize=6.5)
     ax_b2.set_xlabel(r"Afternoon marginal $\mathrm{NO_x}$ (lb / $\mathrm{MWh_{net}}$, signed)", fontsize=6.5)
 
-    return save_plate(fig, fig_dir / "figS5_ba_marginal_emissions_atlas")
+    return save_figure(fig, fig_dir / "figS5_ba_marginal_emissions_atlas")
 
 
 def figS6(data_dir: Path, fig_dir: Path) -> list[Path]:
-    """Cross-Oracle Replay Regret & 8-Optimizer Decomposition from figS6_milp_cross_oracle_regret.parquet."""
+    """Compare replay regret across eight optimizers and four scoring models."""
     use_cols = [
         "window",
         "policy",
@@ -1033,7 +1038,7 @@ def figS6(data_dir: Path, fig_dir: Path) -> list[Path]:
     ]
     s6 = load_table(data_dir, "figS6_milp_cross_oracle_regret", columns=use_cols)
 
-    fig = make_plate(
+    fig = create_figure(
         "Shared-menu cross-oracle replay regret and GCM-proxy versus trajectory-replay decomposition",
         "2,537 strict windows \u00d7 8 optimizer labels \u00d7 4 scoring oracles (Epigraph MILP shares exact trajectory selection on menu)",
         width=7.48,
@@ -1097,7 +1102,7 @@ def figS6(data_dir: Path, fig_dir: Path) -> list[Path]:
         0.030,
         0.436,
         "b",
-        r"EquivGrey-Net oracle afternoon $\mathrm{NO_x}$ decomposition & GCM-proxy tail audit",
+        r"EquivGrey-Net oracle afternoon $\mathrm{NO_x}$ decomposition & GCM-proxy regret quantiles",
         r"Left: Stack + BA grid across 8 optimizer rows (Min-$\mathrm{NO_x}$)  $\cdot$  Right: GCM-Proxy LP regret on separate USD & lb axes",
     )
     ax_b1 = fig.add_axes([0.200, 0.082, 0.335, 0.282])
@@ -1170,7 +1175,7 @@ def figS6(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_b1.set_xlabel(r"Mean afternoon $\mathrm{NO_x}$ (lb / window)", fontsize=6.1)
     ax_b1.legend(frameon=False, fontsize=5.1, loc="lower center", bbox_to_anchor=(0.50, 1.01), ncol=2)
 
-    # Right: GCM-Proxy LP regret split cleanly by physical unit (Top: USD/window; Bottom: lb/window)
+    # Show priced and minimum-NOₓ regret in their respective units.
     prx = s6[(s6["optimizer"] == "EquivGrey-Net GCM-Proxy LP") & (s6["scoring_model"] == "EquivGrey-Net")]
     pol_usd = [("Fuel-Min", "Fuel-Min"), ("$5,000/ton", "USD 5k/sh.t"), ("$15,000/ton", "USD 15k/sh.t")]
     yp_u = np.arange(len(pol_usd))[::-1]
@@ -1255,4 +1260,4 @@ def figS6(data_dir: Path, fig_dir: Path) -> list[Path]:
         color=MUTE,
     )
 
-    return save_plate(fig, fig_dir / "figS6_cross_oracle_milp_regret")
+    return save_figure(fig, fig_dir / "figS6_cross_oracle_milp_regret")

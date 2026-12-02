@@ -12,7 +12,7 @@ from matplotlib.patches import Circle, FancyBboxPatch, PathPatch, Rectangle
 from matplotlib.path import Path as MplPath
 from scipy.stats import gaussian_kde
 
-# === Immutable Cross-Manuscript Palette ===
+# Figure palette
 CHARCOAL = "#1E2A34"  # Net system outcomes, primary academic ink, headings, axes
 SLATE_DARK = "#364857"  # Strong structural neutral
 SLATE = "#5F707D"  # Historical baselines, Hold, overnight reference
@@ -22,21 +22,21 @@ RULE = "#DCE3E9"  # Hairline grid / divider
 SURFACE = "#F4F7FA"  # Soft neutral panel card fill
 WHITE = "#FFFFFF"
 
-# Nordic Fjord-Blue Family (Thermal conservation, 2+0 consolidation, CO2, EquivGrey-Net, Dual flexibility)
+# Blue tones
 FJORD_DEEP = "#1B4361"
 FJORD = "#285B7E"
 FJORD_MID = "#5C88A8"
 FJORD_ICE = "#A6C2D7"
 FJORD_TINT = "#EAF1F7"
 
-# Dusty Rose-Coral Family ([13:00, 18:00) LST window, Restart NOx, 1+1/Single lock, Conflict)
+# Rose tones
 ROSE_DEEP = "#943B44"
 ROSE = "#B85860"
 ROSE_MID = "#D48890"
 ROSE_BLUSH = "#EBC7CB"
 ROSE_TINT = "#F9EDEF"
 
-# Warm Slate-Ochre Accent (External BA grid replacement contribution, price transition knees, hinges)
+# Accent and neutral tones
 OCHRE_DEEP = "#8F6128"
 OCHRE = "#C08B4E"
 OCHRE_TINT = "#FBF5EC"
@@ -68,7 +68,7 @@ def make_zero_norm(vmin: float, vmax: float) -> TwoSlopeNorm:
     return TwoSlopeNorm(vmin=lo, vcenter=0.0, vmax=hi)
 
 
-def apply_editorial_rcparams() -> None:
+def apply_figure_style() -> None:
     mpl.rcParams.update(
         {
             "font.family": "serif",
@@ -94,8 +94,8 @@ def apply_editorial_rcparams() -> None:
     )
 
 
-def make_plate(title: str, subtitle: str, width: float = 7.48, height: float = 7.45) -> plt.Figure:
-    apply_editorial_rcparams()
+def create_figure(title: str, subtitle: str, width: float = 7.48, height: float = 7.45) -> plt.Figure:
+    apply_figure_style()
     fig = plt.figure(figsize=(width, height), facecolor=WHITE)
     fig.text(0.030, 0.968, title, fontsize=10.3, fontweight="bold", color=CHARCOAL, va="top", ha="left")
     fig.text(0.030, 0.940, subtitle, fontsize=7.25, color=MUTE, va="top", ha="left")
@@ -126,8 +126,8 @@ def style_axis(ax: plt.Axes, grid: str = "both") -> None:
     ax.set_axisbelow(True)
 
 
-def save_plate(fig: plt.Figure, stem: Path, dpi: int = 450) -> list[Path]:
-    """Save the plate in its two vector formats and as a high-resolution raster."""
+def save_figure(fig: plt.Figure, stem: Path, dpi: int = 450) -> list[Path]:
+    """Write PDF, SVG and high-resolution PNG files."""
     stem.parent.mkdir(parents=True, exist_ok=True)
     paths = [stem.with_suffix(ext) for ext in (".pdf", ".svg", ".png")]
     try:
@@ -148,7 +148,10 @@ def draw_halfeye_horizontal(
     bw_adjust: float = 1.05,
     show_interval: bool = True,
 ) -> tuple[float, float, float]:
-    """Smooth half-eye density ONLY when sample support >= 10 distinct clusters/units."""
+    """Return the median and 95% interval, or three NaNs for fewer than eight finite values.
+
+    Draw the KDE for nonconstant samples with at least ten distinct values after rounding to six decimals.
+    """
     s = np.asarray(samples, dtype=float)
     s = s[np.isfinite(s)]
     if len(s) < 8:

@@ -2,6 +2,18 @@
 cff-version: 1.2.0
 message: Please cite this software when reusing the code or derived evidence.
 type: software
+license: MIT
+abstract: >-
+  Python software and derived US power-plant data for reproducing eleven tables
+  and thirteen figures on solar load troughs, gas-turbine restarts, afternoon
+  emissions and the role of steam-header configuration in dispatch.
+keywords:
+  - combined-cycle gas turbines
+  - solar generation
+  - nitrogen oxides
+  - steam headers
+  - unit commitment
+  - power system dispatch
 title: Solar Load Troughs Align Gas-Turbine Restarts with Afternoon Ozone Windows and Create a Steam-Header Dispatch Divide
 version: 1.0.0
 date-released: '2026-12-02'
@@ -10,5 +22,7 @@ repository-code: https://github.com/Liuguozeng/ccgt-solar-dispatch
 authors:
 - family-names: Zhao
   given-names: Di
+  affiliation: College of Automotive Engineering, Jilin University
 - family-names: Liu
   given-names: Guo-Zeng
+  affiliation: Changchun Institute of Applied Chemistry, Chinese Academy of Sciences; University of Science and Technology of China

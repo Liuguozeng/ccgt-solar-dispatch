@@ -250,21 +250,46 @@ OWNER_INPUTS = load_owner_inference_inputs(DATA)
 
 def test_diagnostic_rosters():
     assert len(QR_BATCHES) == 8
+    assert len({(row["checkpoint"], row["head"]) for row in QR_BATCHES}) == 8
     assert {group: len(rows) for group, rows in OWNER_INPUTS.items()} == {
         "kish_owner_inference": 4,
         "precision_topology_clusters": 4,
-        "nonattainment_exact_permutations": 12,
+        "nonattainment_exact_permutations": 8,
+        "full_fleet_equal_owner": 4,
         "full_fleet_topology_clusters": 4,
     }
 
 
-@pytest.mark.parametrize("batch", QR_BATCHES, ids=[row["head"] for row in QR_BATCHES])
-def test_fitted_weighted_qr_orthogonality(batch):
-    jacobian = np.asarray(batch["j_phys"])
-    weights = np.asarray(batch["weights"])
-    residual_basis = np.asarray(batch["residual_basis"])
+@pytest.mark.parametrize("row", QR_BATCHES, ids=lambda row: f"{row['checkpoint']}-{row['head']}")
+def test_fitted_weighted_qr_orthogonality(row):
+    jacobian = np.asarray(row["j_phys"])
+    weights = np.asarray(row["weights"])
+    residual_basis = np.asarray(row["residual_basis"])
     cross = np.einsum("ni,n,nj->ij", jacobian, weights, residual_basis)
     assert np.linalg.norm(cross, ord=np.inf) < 1e-11
+    assert row["full_projection_inf_norm"] < 1e-12
+
+
+def test_archived_plant10682_steady_sweep():
+    sweep = pd.read_csv(DATA / "fig4_steady_sweep_plant10682.csv")
+    load = sweep["load_fraction"].to_numpy()
+    heat = sweep["heat_mmbtu_per_h"].to_numpy()
+    unfired = sweep["unfired"].to_numpy()
+    assert len(sweep) == 751
+    assert_allclose(load, np.linspace(0.35, 1.10, 751), rtol=0, atol=1e-14)
+    assert np.all(np.diff(heat) > 0)
+    assert unfired.sum() >= 3
+    assert np.all(np.diff(heat[unfired], 2) >= -1e-10)
+
+
+def test_plant_disposition_roster():
+    plants = pd.read_csv(DATA / "plant_disposition_203.csv")
+    assert len(plants) == plants["plant_code"].nunique() == 203
+    assert plants["parent_group_id"].nunique() == 138
+    assert plants["split_role"].value_counts().to_dict() == {
+        "seen_operators": 162,
+        "unseen_operator_holdout": 41,
+    }
 
 
 def owner_case_id(row):
@@ -289,22 +314,23 @@ def test_fitted_kish_owner_inference(row):
     assert_allclose(result["ci95"], row["reported_studentized_ci"], atol=1e-10, rtol=0)
 
 
+@pytest.mark.parametrize("row", OWNER_INPUTS["nonattainment_exact_permutations"], ids=owner_case_id)
+def test_fitted_nonattainment_exact_permutations(row):
+    assert row["scope"] in {"nonattainment", "nonattainment_disjoint_parents"}
+    result = exact_enumerated_permutation_test(row["parent_deltas"], row["group_is_dual"])
+    assert result["assignments"] == row["exact_assignments"]
+    assert result["p_exact"] == pytest.approx(row["reported_p_exact"], abs=1e-12, rel=0)
+    assert result["contrast"] == pytest.approx(row["reported_diff"], abs=1e-10, rel=0)
+
+
 @pytest.mark.parametrize(
     "row",
-    OWNER_INPUTS["nonattainment_exact_permutations"] + OWNER_INPUTS["full_fleet_topology_clusters"],
+    OWNER_INPUTS["full_fleet_equal_owner"] + OWNER_INPUTS["full_fleet_topology_clusters"],
     ids=owner_case_id,
 )
-def test_fitted_equal_owner_inference(row):
-    if "exact_assignments" in row:
-        result = exact_enumerated_permutation_test(row["parent_deltas"], row["group_is_dual"])
-        assert result["assignments"] == row["exact_assignments"]
-        assert result["p_exact"] == pytest.approx(row["reported_p_exact"], abs=1e-12, rel=0)
-    else:
-        result = equal_owner_permutation_test(
-            row["parent_deltas"],
-            row["group_is_dual"],
-            row["permutation_draws"],
-            row["permutation_seed"],
-        )
-        assert result["p_perm"] == pytest.approx(row["reported_p_permutation"], abs=1e-12, rel=0)
+def test_fitted_fleet_seeded_permutations(row):
+    result = equal_owner_permutation_test(
+        row["parent_deltas"], row["group_is_dual"], row["permutation_draws"], row["permutation_seed"]
+    )
+    assert result["p_perm"] == pytest.approx(row["reported_p_permutation"], abs=1e-12, rel=0)
     assert result["contrast"] == pytest.approx(row["reported_diff"], abs=1e-10, rel=0)

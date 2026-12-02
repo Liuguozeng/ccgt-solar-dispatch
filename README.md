@@ -4,6 +4,8 @@
 
 When solar generation depresses midday demand, a combined-cycle plant can keep its gas turbines running at part load or shut some down and restart them later. This repository links restart timing to afternoon nitrogen oxide (NOₓ) emissions and compares the dispatch choices available to plants with shared and separate steam headers.
 
+Version 1.0.0 includes 36 curated data files (31 analytical tables, three JSON files and two boundary archives), reference physical and statistical operators, and code to reproduce every manuscript table and figure. The authors will add the raw federal telemetry ingestion and cluster-scale model training scripts upon acceptance.
+
 ## Reproduce the study
 
 From the repository root, install the package in a Python 3.10 or later environment.
@@ -38,10 +40,10 @@ pip install -e ".[test]"
 pytest
 ```
 
-The replication command prints the largest row-sum norm of the weighted Jacobian–residual product across eight fitted bases. The archived matrices yield a maximum of 9.76 × 10⁻¹², below the 10⁻¹¹ orthogonality bound checked in the test suite. Owner tests enumerate fixed-size label assignments for the smaller rosters and replay the seeded permutations for the fleet.
+For each of eight fitted bases, `data/model_diagnostics_qr.json` stores a Gram-preserving thin-QR upper-triangular $R$ factor of the weighted training matrix. Each factor has 95 or 63 rows with unit weights. The largest row-sum norm of the Jacobian–residual cross-product is 9.76 × 10⁻¹² after QR-factor rounding and 7.21 × 10⁻¹³ on the full matrices before compression. Owner tests enumerate fixed-size label assignments for the nonattainment rosters and replay seeded permutations for the fleet.
 
 ## Citation and license
 
 Zhao, Di, and Guo-Zeng Liu (2026). *Solar Load Troughs Align Gas-Turbine Restarts with Afternoon Ozone Windows and Create a Steam-Header Dispatch Divide*. Software, version 1.0.0. [Citation metadata](CITATION.cff)
 
-The software is distributed under the [MIT License](LICENSE).
+**Data and software licenses.** The [MIT License](LICENSE) covers the software. The curated derived tables use [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/). The primary EPA, EIA, NOAA and U.S. Census source archives are in the U.S. federal public domain.

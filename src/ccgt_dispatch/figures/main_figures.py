@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import matplotlib.patheffects as pe
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
 from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle
@@ -38,12 +39,12 @@ from .style import (
     SLATE_DARK,
     SURFACE,
     WHITE,
+    create_figure,
     draw_alluvial_ribbon,
     draw_halfeye_horizontal,
     draw_manifold_glyph,
-    make_plate,
     panel_header,
-    save_plate,
+    save_figure,
     style_axis,
     tint,
 )
@@ -61,6 +62,7 @@ POL_SEQ = [
 
 
 def fig1(data_dir: Path, fig_dir: Path) -> list[Path]:
+    """Map solar troughs and afternoon turbine restarts."""
     geo_dir = data_dir / "geo"
     counties_df = load_table(data_dir, "fig1_all_us_ozone_counties")
     blocks_df = load_table(data_dir, "fig1_spatial_blocks_ozone")
@@ -69,7 +71,7 @@ def fig1(data_dir: Path, fig_dir: Path) -> list[Path]:
     sol_df = load_table(data_dir, "fig1_solar_regime_migration")
     diu_df = load_table(data_dir, "fig1_diurnal_synchronization")
 
-    fig = make_plate(
+    fig = create_figure(
         r"Solar load troughs shift multi-train combined-cycle restarts into afternoon $\mathrm{NO_x}$ windows",
         "Contiguous U.S. 48-state CEMS, EIA-860/930 & EPA 8-h ozone nonattainment atlas  \u00b7  2022Q1\u20132026Q3 (203 plants, 138 parents)",
         width=7.48,
@@ -372,10 +374,11 @@ def fig1(data_dir: Path, fig_dir: Path) -> list[Path]:
         frameon=True, facecolor=WHITE, framealpha=0.94, edgecolor="none", fontsize=5.6, loc="upper left"
     )
 
-    return save_plate(fig, fig_dir / "fig1_solar_afternoon_synchronization")
+    return save_figure(fig, fig_dir / "fig1_solar_afternoon_synchronization")
 
 
 def fig2(data_dir: Path, fig_dir: Path) -> list[Path]:
+    """Compare part-load and consolidation costs across steam-header configurations."""
     duct = load_table(data_dir, "fig2_duct_hinge_envelopes")
     dens = load_table(data_dir, "fig2_steady_bin_density")
     part = load_table(data_dir, "fig2_partload_holding_penalty")
@@ -399,7 +402,7 @@ def fig2(data_dir: Path, fig_dir: Path) -> list[Path]:
     bal_hr = float(bal_s.mean())
     pool_hr = float(pool_s.mean())
 
-    fig = make_plate(
+    fig = create_figure(
         "Steam-header holding asymmetry and hardware-balanced 2+0 consolidation dividend",
         "77,154 steady hours across 6 configurations, domain-anchored 95% supplemental-firing hinge & 8 paired dual-header facilities",
         width=7.48,
@@ -417,7 +420,7 @@ def fig2(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_a = fig.add_axes([0.084, 0.525, 0.388, 0.305])
     style_axis(ax_a, grid="both")
 
-    rep_d = dens[dens["fig2_representative"] == True].copy()
+    rep_d = dens[dens["fig2_representative"]].copy()
     if rep_d.empty:
         rep_d = dens.iloc[:60].copy()
     blk_rep = int(rep_d["block_key"].iloc[0])
@@ -658,8 +661,6 @@ def fig2(data_dir: Path, fig_dir: Path) -> list[Path]:
     cf = ax_c2.contourf(
         GG, MM, breakeven_res, levels=[1, 2, 3, 4, 5, 6, 8, 10, 14, 18], cmap=CMAP_FJORD, extend="both"
     )
-    import matplotlib.patheffects as pe
-
     cs = ax_c2.contour(GG, MM, breakeven_res, levels=[2, 4, 6], colors=CHARCOAL, linewidths=0.75)
     clbls_c2 = ax_c2.clabel(
         cs, fmt="USD %d/MW-h", fontsize=5.7, inline=True, manual=[(3.1, 365), (5.4, 410), (7.4, 448)]
@@ -673,16 +674,17 @@ def fig2(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_c2.set_xlabel("Natural gas price (USD / MMBtu)", fontsize=7.4)
     ax_c2.set_ylabel("Dual-block output (MW)", fontsize=7.4)
 
-    return save_plate(fig, fig_dir / "fig2_configuration_holding_synergy")
+    return save_figure(fig, fig_dir / "fig2_configuration_holding_synergy")
 
 
 def fig3(data_dir: Path, fig_dir: Path) -> list[Path]:
+    """Relate cooling time to restart emissions and matched dispatch outcomes."""
     anat = load_table(data_dir, "fig3_matched_episode_anatomy")
     cool_fe = load_table(data_dir, "fig3_empirical_cooling_fe")
     cool_cv = load_table(data_dir, "fig3_cooling_memory_curves")
     pairs = load_table(data_dir, "fig3_matched_pairs_all")
 
-    fig = make_plate(
+    fig = create_figure(
         r"Within-block HRSG/SCR thermal decay, mode identifiability, and ($\Delta\mathrm{CO_2}$, $\Delta\mathrm{NO_x}$) cycling conflict",
         "55,211 standardized starts (within-block FE + 5-fold CV identifiability) & 555 service-matched troughs (513 hist. + 42 in 2026Q1\u2013Q3)",
         width=7.48,
@@ -892,8 +894,8 @@ def fig3(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_c_rt = fig.add_axes([0.432, 0.088, 0.034, 0.282])
     style_axis(ax_c, grid="both")
 
-    x_all = np.clip(pairs["delta_co2_metric_ton"].to_numpy(), -235, 115)
-    y_all = np.clip(pairs["delta_nox_lb"].to_numpy(), -380, 460)
+    x_all = pairs["delta_co2_metric_ton"].to_numpy(dtype=float)
+    y_all = pairs["delta_nox_lb"].to_numpy(dtype=float)
     ax_c.axhspan(0, 480, xmin=0.0, xmax=235.0 / 355.0, facecolor=ROSE_TINT, alpha=0.80, zorder=0)
     ax_c.axhspan(-400, 0, xmin=0.0, xmax=235.0 / 355.0, facecolor=FJORD_TINT, alpha=0.80, zorder=0)
     ax_c.axhline(0, color=CHARCOAL, lw=0.8, ls="--", zorder=3)
@@ -910,8 +912,8 @@ def fig3(data_dir: Path, fig_dir: Path) -> list[Path]:
 
     p26 = pairs[pairs["cohort"] == "2026Q1-Q3"]
     ax_c.scatter(
-        np.clip(p26["delta_co2_metric_ton"], -230, 110),
-        np.clip(p26["delta_nox_lb"], -370, 450),
+        p26["delta_co2_metric_ton"],
+        p26["delta_nox_lb"],
         s=18,
         facecolor=ROSE,
         edgecolor=WHITE,
@@ -921,7 +923,7 @@ def fig3(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_c.text(
         -228,
         355,
-        f"Conflict (n={n_conf_all}; 70.7% in 6\u20138 h)\n\u2212$\\mathrm{{CO_2}}$, +$\\mathrm{{NO_x}}$",
+        f"Conflict (n={n_conf_all}; 70.4% in 6\u20138 h)\n\u2212$\\mathrm{{CO_2}}$, +$\\mathrm{{NO_x}}$",
         fontsize=5.9,
         fontweight="bold",
         color=ROSE_DEEP,
@@ -1112,7 +1114,7 @@ def fig3(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_d_bot.spines["top"].set_visible(False)
     ax_d_bot.spines["right"].set_visible(False)
 
-    return save_plate(fig, fig_dir / "fig3_transition_memory_and_quadrants")
+    return save_figure(fig, fig_dir / "fig3_transition_memory_and_quadrants")
 
 
 def _draw_turbine_trapezoid(
@@ -1136,6 +1138,7 @@ def _draw_turbine_trapezoid(
 
 
 def fig4(data_dir: Path, fig_dir: Path) -> list[Path]:
+    """Show steady heat-input curves and dual-header load-sharing regimes."""
     mp = load_table(data_dir, "fig4_multipath_crossover")
     surf = load_table(data_dir, "fig4_continuous_load_sharing_surface")
     par_f = load_table(data_dir, "fig6_same_service_pareto_milp")
@@ -1160,9 +1163,9 @@ def fig4(data_dir: Path, fig_dir: Path) -> list[Path]:
         / float(p_int.loc["single_block", "windows"])
     )
 
-    fig = make_plate(
+    fig = create_figure(
         "Structure-preserving EquivGrey-Net physics, micro-load convexity, and load-sharing regimes",
-        "958 certified conditional load sweeps, zero-import commitment phase maps & continuous dual-header allocation",
+        "958 conditional load sweeps, zero-import commitment phase maps & continuous dual-header allocation",
         width=7.48,
         height=7.75,
     )
@@ -1426,7 +1429,7 @@ def fig4(data_dir: Path, fig_dir: Path) -> list[Path]:
         "• Shared ST stays throttled\n"
         rf"• 0-import Min-$\mathrm{{NO_x}}$: {sg_z:.1f}%"
         "\n"
-        f"  (vs {du_z:.1f}% dual, 4.15×)",
+        f"  (vs {du_z:.1f}% dual, {du_z / sg_z:.2f}×)",
         ha="left",
         va="center",
         fontsize=5.08,
@@ -1484,7 +1487,7 @@ def fig4(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_b_m2.set_xlabel("Load $u$ (%)", fontsize=6.1)
     ax_b_m2.set_ylabel(r"$\partial H/\partial u$ ($10^3$)", fontsize=5.8)
 
-    sel = mp[mp["selected"] == True].copy()
+    sel = mp[mp["selected"]].copy()
 
     def _act_code(act: str) -> int:
         a = str(act)
@@ -1618,7 +1621,7 @@ def fig4(data_dir: Path, fig_dir: Path) -> list[Path]:
         (mp["model"] == "EquivGrey-Net")
         & (mp["topology"].isin(["2+1", "2+2"]))
         & (mp["policy"] == "Fuel-Min")
-        & (mp["feasible"] == True)
+        & mp["feasible"]
     ].copy()
     best_pair = None
     best_score = -1.0
@@ -1751,18 +1754,19 @@ def fig4(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_d2.set_xlabel("Facility total output $D$ (MW)", fontsize=6.5)
     ax_d2.set_ylabel(r"kg $\mathrm{CO_2}$/MWh", fontsize=6.0, color=FJORD_DEEP)
 
-    return save_plate(fig, fig_dir / "fig4_dualblock_multipath_crossover")
+    return save_figure(fig, fig_dir / "fig4_dualblock_multipath_crossover")
 
 
 def fig5(data_dir: Path, fig_dir: Path) -> list[Path]:
+    """Compare forecast errors and decision regret across operators."""
     fb = matched_forecasts(load_table(data_dir, "fig5_prospective_benchmark"))
     fd = matched_forecasts(load_table(data_dir, "fig5_decision_regret"))
     donor = load_table(data_dir, "fig5_donor_support_shrinkage")
     par = load_table(data_dir, "fig5_parent_level_adaptation_32")
 
-    fig = make_plate(
+    fig = create_figure(
         "Causal 30-day readout adaptation and structure-preserving generalization to unseen operators",
-        "Evaluation across 20 unseen parent utilities (2025 & 2026Q1–Q3; hyperparameters fixed on 2022–2024 CV; #1 on all 8/8 rolling metrics)",
+        "Evaluation across 20 unseen parent utilities (2025 & 2026Q1–Q3; hyperparameters fixed on 2022–2024 CV; rolling 30-day benchmarks)",
         width=7.48,
         height=7.85,
     )
@@ -2139,7 +2143,7 @@ def fig5(data_dir: Path, fig_dir: Path) -> list[Path]:
         0.518,
         0.238,
         "d",
-        "Counterfactual decision regret & donor-support gate",
+        "Counterfactual decision regret & donor-support shrinkage",
         "Left: Seen (n=62) & Unseen (n=9, 6) S−K regret  ·  Right: Donor weight cap",
     )
     ax_d1 = fig.add_axes([0.578, 0.048, 0.172, 0.124])
@@ -2263,7 +2267,7 @@ def fig5(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_d2.set_xlabel("Donor parents $m$", fontsize=6.0)
     ax_d2.set_ylabel("Cell wt. (%)", fontsize=6.0)
 
-    return save_plate(fig, fig_dir / "fig5_prospective_benchmark_and_conformal")
+    return save_figure(fig, fig_dir / "fig5_prospective_benchmark_and_conformal")
 
 
 def _map_action_family(s: str) -> str:
@@ -2280,6 +2284,7 @@ def _map_action_family(s: str) -> str:
 
 
 def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
+    """Compare dispatch trade-offs, start costs and owner-level policy gains."""
     par_f = load_table(data_dir, "fig6_same_service_pareto_milp")
     pmap = load_table(
         data_dir,
@@ -2299,14 +2304,14 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
         ]["used"].sum()
     )
 
-    fig = make_plate(
+    fig = create_figure(
         r"Shadow-price fleet trade-offs, commitment transitions, and observational $\mathrm{TMLE}$ evaluation",
         f"101 plants & 29,441 24-h windows (392.8 TWh) + {ah_tot:,}-entry policy-targeted bounded-TMLE evaluation",
         width=7.48,
         height=7.85,
     )
 
-    # --- Panel a: Stacked Stack-vs-Grid-to-Net Abatement Bars + Policy Trade-Off Envelopes ---
+    # Stack emissions, grid offsets and policy trade-offs
     panel_header(
         fig,
         0.030,
@@ -2416,7 +2421,6 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_a2.axhline(0.0, color=CHARCOAL, lw=0.65, ls=":")
     ax_a2.axvline(0.0, color=CHARCOAL, lw=0.65, ls=":")
 
-    curves_na = {}
     for bnd_k, col_b, ls_b, lbl_b in [
         ("high_solar_curtailment", FJORD_MID, ":", "Solar curt."),
         ("ba_cems_marginal", FJORD_DEEP, "-", "BA marginal"),
@@ -2428,7 +2432,6 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
             ny = (
                 sb["net_system_afternoon_nox_lb"].to_numpy() - float(sb["net_system_afternoon_nox_lb"].iloc[0])
             ) / 1000.0
-            curves_na[bnd_k] = (cx, ny)
             ax_a2.plot(cx, ny, color=col_b, ls=ls_b, lw=1.65, label=lbl_b, zorder=4)
             if bnd_k == "ba_cems_marginal":
                 ax_a2.fill_between(cx, 0, ny, facecolor=tint(FJORD, 0.14), edgecolor="none", zorder=1)
@@ -2449,7 +2452,7 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
         frameon=True, facecolor=WHITE, framealpha=0.90, edgecolor="none", fontsize=4.8, loc="lower left"
     )
 
-    # --- Panel b: Exact Window-Matched Three-Stage Alluvial Sankey (Fuel-Min -> $15k/t -> Min-NOx) ---
+    # Schedule changes from minimum fuel to priced and minimum-NOₓ dispatch
     panel_header(
         fig,
         0.518,
@@ -2615,9 +2618,11 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_b_in.set_xticks([0, 1], [f"Dual\n{n_du_str}", f"Single\n{n_sg_str}"], fontsize=5.0)
     ax_b_in.set_ylim(0, max(sh_du * 1.25, 95.0))
     ax_b_in.set_ylabel("Internal shift (%)", fontsize=5.5)
-    ax_b_in.set_title(r"0-import (Min-$\mathrm{NO_x}$, 4.15×)", fontsize=4.95, fontweight="bold", pad=2.2)
+    ax_b_in.set_title(
+        rf"0-import (Min-$\mathrm{{NO_x}}$, {sh_du / sh_sg:.2f}×)", fontsize=4.95, fontweight="bold", pad=2.2
+    )
 
-    # --- Panel c: True 2D GT x ST Start-Wear Iso-Contour Surface ---
+    # Sensitivity to gas- and steam-turbine start costs
     panel_header(
         fig,
         0.030,
@@ -2645,8 +2650,6 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
     sy = piv_wear.index.to_numpy(dtype=float) / 1000.0
     ZZ = piv_wear.to_numpy(dtype=float)
 
-    import matplotlib.patheffects as pe
-
     cf_w = ax_c.contourf(gx, sy, ZZ, levels=12, cmap=CMAP_FJORD)
     cs_w = ax_c.contour(gx, sy, ZZ, levels=[11.5, 14.5, 17.0, 19.0], colors=CHARCOAL, linewidths=0.70)
     clbls_w = ax_c.clabel(cs_w, fmt="%.1f%%", fontsize=5.4, inline=True)
@@ -2661,14 +2664,14 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_c.set_xlabel(r"GT start-wear cost ($\mathrm{USD\,10^3}$ / GT start)", fontsize=6.5)
     ax_c.set_ylabel(r"ST start-wear cost ($\mathrm{USD\,10^3}$ / ST start)", fontsize=6.5)
 
-    # --- Panel d: Corporate-Parent Doubly-Robust TMLE-EIF Strip & Randomization Inference ---
+    # Owner-level policy gains and permutation inference
     panel_header(
         fig,
         0.518,
         0.494,
         "d",
         "Corporate-parent TMLE\u2013EIF gains & randomization inference",
-        "All 73 owners unclipped on symlog axis (diamonds = weighted mean; bars = group 95% CI)",
+        "All 73 owners on symlog axis (diamonds = weighted mean; bars = group 95% CI)",
     )
     ax_d = fig.add_axes([0.625, 0.148, 0.342, 0.280])
     style_axis(ax_d, grid="x")
@@ -2866,4 +2869,4 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
         color=CHARCOAL,
     )
 
-    return save_plate(fig, fig_dir / "fig6_pretrough_pareto_and_wear_frontier")
+    return save_figure(fig, fig_dir / "fig6_pretrough_pareto_and_wear_frontier")

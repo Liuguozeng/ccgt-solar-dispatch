@@ -6,7 +6,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python: ["3.11", "3.12"]
+        python: ["3.10", "3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -14,4 +14,9 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install -e ".[test]"
       - run: pytest -q
-      - run: python scripts/reproduce_all.py --tables-only --out-dir /tmp/ci_out
+      - run: python scripts/reproduce_all.py --tables-only --out-dir "${{ runner.temp }}/ci_out"
+      - name: Render the graphical abstract
+        run: >-
+          python -c "from pathlib import Path; import matplotlib; matplotlib.use('Agg');
+          from ccgt_dispatch.figures import render_graphical_abstract;
+          assert len(render_graphical_abstract(Path('data'), Path('${{ runner.temp }}/ci_figs'))) == 3"

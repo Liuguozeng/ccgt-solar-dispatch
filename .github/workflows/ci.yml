@@ -1,0 +1,25 @@
+name: Replication
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e ".[test]"
+      - run: pytest -q
+      - run: python scripts/reproduce_all.py --tables-only --out-dir "${{ runner.temp }}/ci_out"
+      - name: Smoke-test figure rendering
+        run: >-
+          python -W error::UserWarning -c "from pathlib import Path; import matplotlib; matplotlib.use('Agg');
+          from ccgt_dispatch.figures.main_figures import fig4, fig6;
+          from ccgt_dispatch.figures.supp_figures import figS3, figS4, figS6;
+          out = Path('${{ runner.temp }}/ci_figs');
+          paths = [p for fn in (fig4, fig6, figS3, figS4, figS6) for p in fn(Path('data'), out)];
+          assert len(paths) == 15 and all(p.is_file() for p in paths)"

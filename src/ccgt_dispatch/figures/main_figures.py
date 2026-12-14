@@ -434,9 +434,9 @@ def fig2(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_a.axvline(hinge, color=ROSE, lw=1.05, ls=":", zorder=3)
     ax_a.text(hinge + 1.2, 7.42, f"Duct hinge\n({hinge:.0f}%)", fontsize=6.4, weight="bold", color=ROSE_DEEP)
     ax_a.annotate(
-        f"Unfired min ({minimum:.0f}%)",
+        f"Model min ({minimum:.0f}% hinge)",
         (minimum, spline.heat_rate_mmbtu_per_mwh.min()),
-        xytext=(minimum - 4, 6.56),
+        xytext=(minimum - 3.5, 6.56),
         color=OCHRE_DEEP,
         fontsize=6.1,
         weight="bold",
@@ -1075,16 +1075,12 @@ def _header_trains(ax):
     ax.text(136, ys + 4.3, "Part-load", va="center", fontsize=6.9, weight="bold", color=ROSE_DEEP)
     ax.text(136, ys - 4.7, "Locked admission", va="center", fontsize=6.3, color=SLATE_DARK)
 
-    ax.plot([196, 196], [ys, ya], color=MIST, lw=0.85, zorder=1)
-    for y_tick in (ya, yb, ys):
-        ax.plot([192, 196], [y_tick, y_tick], color=MIST, lw=0.85, zorder=1)
-
 
 def _equivgrey_flow(ax):
     """Draw the S2 equivariance operator, physical and residual tracks, and output readout."""
     dashed = (0, (3.0, 2.0))
 
-    def arrow(start, end, color=SLATE, lw=0.8, size=6.2, style="-|>"):
+    def arrow(start, end, color=SLATE, lw=0.8, size=6.0, style="-|>"):
         ax.annotate(
             "",
             end,
@@ -1093,76 +1089,55 @@ def _equivgrey_flow(ax):
             zorder=4,
         )
 
-    ax.text(217, 87.5, "State", fontsize=7.1, weight="bold", color=FJORD_DEEP, ha="center", va="center")
-    ax.text(217, 64.5, r"$(k,\,G,\,\tau_{\mathrm{off}})$", fontsize=6.9, color=SLATE_DARK, ha="center", va="center")
-    arrow((196, 76), (238, 76), color=FJORD_DEEP, lw=1.05, size=7.5)
+    ax.plot([200, 200], [14, 148], color=RULE, lw=0.65, zorder=1)
 
-    # S2 twin-block equivariance operator
-    ax.plot([238, 238], [58.5, 93.5], color=SLATE, lw=0.8, zorder=2)
-    ax.plot([238, 243], [93.5, 93.5], color=SLATE, lw=0.8, zorder=2)
-    ax.plot([238, 243], [58.5, 58.5], color=SLATE, lw=0.8, zorder=2)
-    ax.add_patch(Rectangle((243, 86), 44, 15, fc=WHITE, ec=FJORD_DEEP, lw=0.85, zorder=2))
-    ax.text(265, 93.5, "Block A", fontsize=6.7, weight="bold", color=FJORD_DEEP, ha="center", va="center", zorder=3)
-    ax.add_patch(Rectangle((243, 51), 44, 15, fc=WHITE, ec=SLATE, lw=0.80, ls=dashed, zorder=2))
-    ax.text(265, 58.5, "Block B", fontsize=6.7, color=SLATE_DARK, ha="center", va="center", zorder=3)
-    arrow((258, 67.5), (258, 84.5), color=FJORD_DEEP, lw=0.9, size=5.8, style="<->")
-    ax.text(272, 76, r"$S_2$", fontsize=7.5, color=FJORD_DEEP, ha="center", va="center", zorder=3)
-    ax.plot([287, 292], [93.5, 93.5], color=SLATE, lw=0.8, zorder=2)
-    ax.plot([287, 292], [58.5, 58.5], color=SLATE, lw=0.8, zorder=2)
-    ax.plot([292, 292], [58.5, 93.5], color=SLATE, lw=0.8, zorder=2)
+    ax.text(229, 88.5, "State", fontsize=7.0, weight="bold", color=FJORD_DEEP, ha="center", va="center")
+    ax.text(229, 66.0, r"$(k,\,G,\,\tau_{\mathrm{off}})$", fontsize=6.7, color=SLATE_DARK, ha="center", va="center")
+    arrow((210, 77), (250, 77), color=FJORD_DEEP, lw=0.95, size=6.6)
+
+    # S2 twin-block equivariance operator inside a single hairline frame
+    ax.add_patch(Rectangle((250, 44), 54, 66, fc=SURFACE, ec=MIST, lw=0.75, zorder=1))
+    ax.add_patch(Rectangle((256, 89), 42, 15, fc=WHITE, ec=FJORD_DEEP, lw=0.85, zorder=2))
+    ax.text(277, 96.5, "Block A", fontsize=6.7, weight="bold", color=FJORD_DEEP, ha="center", va="center", zorder=3)
+    ax.add_patch(Rectangle((256, 50), 42, 15, fc=WHITE, ec=SLATE, lw=0.80, ls=dashed, zorder=2))
+    ax.text(277, 57.5, "Block B", fontsize=6.7, color=SLATE_DARK, ha="center", va="center", zorder=3)
+    arrow((270, 67.5), (270, 86.5), color=FJORD_DEEP, lw=0.85, size=5.5, style="<->")
+    ax.text(284, 77, r"$S_2$", fontsize=7.5, color=FJORD_DEEP, ha="center", va="center", zorder=3)
 
     # Parallel fork to physical backbone and orthogonal residual
-    ax.plot([292, 301], [76, 76], color=FJORD_DEEP, lw=0.95, zorder=2)
-    ax.plot([301, 301], [41, 111], color=SLATE, lw=0.8, zorder=2)
-    arrow((301, 111), (314, 111), color=FJORD_DEEP, lw=0.85, size=6.0)
-    arrow((301, 41), (314, 41), color=OCHRE_DEEP, lw=0.85, size=6.0)
+    ax.plot([304, 314], [77, 77], color=FJORD_DEEP, lw=0.9, zorder=2)
+    ax.plot([314, 314], [41, 113], color=SLATE, lw=0.8, zorder=2)
+    arrow((314, 113), (326, 113), color=FJORD_DEEP, lw=0.85, size=5.8)
+    arrow((314, 41), (326, 41), color=OCHRE_DEEP, lw=0.85, size=5.8)
 
-    # Physical backbone track
-    ax.plot([314, 314], [87, 135], color=FJORD_DEEP, lw=2.1, solid_capstyle="butt", zorder=3)
-    ax.plot([314, 448], [135, 135], color=RULE, lw=0.65, zorder=2)
-    ax.plot([314, 448], [87, 87], color=RULE, lw=0.65, zorder=2)
-    ax.text(321, 124.5, "Physical backbone", fontsize=7.6, weight="bold", color=FJORD_DEEP, ha="left", va="center")
-    ax.text(321, 110.5, "Convex Willans + 95% duct hinge", fontsize=6.6, color=CHARCOAL, ha="left", va="center")
-    ax.text(321, 96.5, "Dual thermal memory · τ = 8, 36 h", fontsize=6.4, color=SLATE_DARK, ha="left", va="center")
+    # Closed hairline engineering box: physical backbone
+    ax.add_patch(Rectangle((326, 89), 126, 48, fc=WHITE, ec=FJORD_DEEP, lw=0.80, zorder=2))
+    ax.text(334, 125.5, "Physical backbone", fontsize=7.4, weight="bold", color=FJORD_DEEP, ha="left", va="center")
+    ax.text(334, 112.5, r"Convex heat/$\mathrm{CO_2}$ · 95% hinge", fontsize=6.4, color=CHARCOAL, ha="left", va="center")
+    ax.text(334, 99.5, r"Dual thermal memory · $\tau = 8,\,36\;\mathrm{h}$", fontsize=6.3, color=SLATE_DARK, ha="left", va="center")
 
-    # Orthogonal residual track
-    ax.plot([314, 314], [17, 65], color=OCHRE_DEEP, lw=2.1, solid_capstyle="butt", zorder=3)
-    ax.plot([314, 448], [65, 65], color=RULE, lw=0.65, zorder=2)
-    ax.plot([314, 448], [17, 17], color=RULE, lw=0.65, zorder=2)
-    ax.text(321, 54.5, "Orthogonal residual", fontsize=7.6, weight="bold", color=OCHRE_DEEP, ha="left", va="center")
-    ax.text(321, 40.5, "Weighted-QR projection", fontsize=6.6, color=CHARCOAL, ha="left", va="center")
-    ax.text(321, 25.5, r"$J_{\mathrm{phys}}^{\top}\,W\,Z_{\perp} = 0$", fontsize=8.3, color=CHARCOAL, ha="left", va="center")
+    # Closed hairline engineering box: orthogonal residual
+    ax.add_patch(Rectangle((326, 17), 126, 48, fc=WHITE, ec=OCHRE_DEEP, lw=0.80, zorder=2))
+    ax.text(334, 53.5, "Orthogonal residual", fontsize=7.4, weight="bold", color=OCHRE_DEEP, ha="left", va="center")
+    ax.text(334, 40.5, "Weighted-QR projection", fontsize=6.5, color=CHARCOAL, ha="left", va="center")
+    ax.text(334, 26.5, r"$J_{\mathrm{phys}}^{\top}\,W\,Z_{\perp} = 0$", fontsize=8.0, color=CHARCOAL, ha="left", va="center")
 
-    # Summation node and output readout
-    for y_track in (111, 41):
-        ax.plot([448, 463, 463], [y_track, y_track, 76], color=SLATE, lw=0.8, zorder=2)
-    ax.add_patch(Circle((463, 76), 6.5, fc=WHITE, ec=FJORD_DEEP, lw=1.0, zorder=3))
-    ax.plot(463, 76, "+", ms=6.8, mew=1.1, color=FJORD_DEEP, zorder=4)
-    arrow((469.5, 76), (484, 76), color=FJORD_DEEP, lw=1.05, size=6.8)
+    # Flush box-edge wires to summation node and output readout
+    ax.plot([452, 468], [113, 113], color=SLATE, lw=0.8, zorder=2)
+    arrow((468, 113), (468, 83.5), color=SLATE, lw=0.8, size=5.4)
+    ax.plot([452, 468], [41, 41], color=SLATE, lw=0.8, zorder=2)
+    arrow((468, 41), (468, 70.5), color=SLATE, lw=0.8, size=5.4)
+    ax.add_patch(Circle((468, 77), 6.5, fc=WHITE, ec=FJORD_DEEP, lw=0.95, zorder=3))
+    ax.plot(468, 77, "+", ms=6.6, mew=1.1, color=FJORD_DEEP, zorder=4)
+    arrow((474.5, 77), (488, 77), color=FJORD_DEEP, lw=0.95, size=6.2)
 
-    ax.plot([484, 484], [51, 101], color=FJORD_DEEP, lw=2.1, solid_capstyle="butt", zorder=3)
-    ax.plot([484, 568], [101, 101], color=RULE, lw=0.65, zorder=2)
-    ax.plot([484, 568], [51, 51], color=RULE, lw=0.65, zorder=2)
-    ax.text(491, 90.5, "Smooth rates", fontsize=7.5, weight="bold", color=FJORD_DEEP, ha="left", va="center")
-    ax.text(
-        491,
-        76.0,
-        r"Heat, $\mathrm{CO_2}$ & $\mathrm{NO_x}$",
-        fontsize=6.9,
-        color=CHARCOAL,
-        ha="left",
-        va="center",
-    )
-    ax.text(
-        491,
-        61.5,
-        "Epigraph MILP · 24-h replay",
-        fontsize=6.1,
-        color=SLATE_DARK,
-        style="italic",
-        ha="left",
-        va="center",
-    )
+    # Closed hairline output box and clean downstream optimizer arrow
+    ax.add_patch(Rectangle((488, 56), 76, 42, fc=WHITE, ec=FJORD_DEEP, lw=0.85, zorder=2))
+    ax.text(526, 85.0, "Smooth rates", fontsize=7.3, weight="bold", color=FJORD_DEEP, ha="center", va="center")
+    ax.text(526, 69.5, r"Heat, $\mathrm{CO_2}$ & $\mathrm{NO_x}$", fontsize=6.7, color=CHARCOAL, ha="center", va="center")
+    arrow((526, 56), (526, 42), color=SLATE, lw=0.8, size=5.6)
+    ax.text(526, 33.5, "Epigraph MILP", fontsize=6.6, weight="bold", color=SLATE_DARK, ha="center", va="center")
+    ax.text(526, 22.5, r"$\mathrm{NO_x}$ GCM · 24-h replay", fontsize=6.1, color=SLATE_DARK, style="italic", ha="center", va="center")
 
 
 def _architecture_panel(fig):
@@ -1170,7 +1145,7 @@ def _architecture_panel(fig):
     ax = fig.add_axes([0.03, 0.682, 0.94, 0.278])
     ax.set(xlim=(0, 568), ylim=(0, 173), aspect="equal")
     ax.set_axis_off()
-    for left, right, title in [(2, 196, "Steam-header topologies"), (238, 568, "EquivGrey-Net architecture")]:
+    for left, right, title in [(2, 192, "Steam-header topologies"), (210, 564, "EquivGrey-Net architecture")]:
         ax.text(left, 165, title, va="center", color=FJORD_DEEP, fontsize=8.4, weight="bold")
         ax.plot([left, right], [155.5, 155.5], color=MIST, lw=0.55)
     _header_trains(ax)

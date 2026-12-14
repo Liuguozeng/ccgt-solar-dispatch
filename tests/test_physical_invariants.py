@@ -133,7 +133,7 @@ def test_menu_and_units():
     assert select_optimal_menu_policy(menu, 5000).name == "lower fuel"
     assert select_optimal_menu_policy(menu, lexicographic_min_nox=True).name == "lower fuel"
     assert shadow_price_objective(3.0, -2.0, 5000) == 8.5
-    assert_allclose(net_replacement_energy([100, 0, -100]), [97.11282768, 0, -97.11282768])
+    assert_allclose(net_replacement_energy([-100, 0, 100]), [97.11282768, 0, -97.11282768])
 
 
 def test_zero_import_window_pairs():

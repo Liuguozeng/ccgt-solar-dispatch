@@ -199,12 +199,31 @@ def dispatch_tables(data):
     service = ["windows", "plants", "parents", "delivered_gwh"]
     levels = ["co2_ton", STACK, GRID, NET]
     base = fleet[fleet.policy.eq("Fuel-Min")].set_index(keys)
-    schedules = fleet[keys + ["policy"] + service + ["changed_windows"] + levels].copy()
-    baseline = base.loc[pd.MultiIndex.from_frame(schedules[keys]), levels]
+    schedules = fleet[keys + ["policy"] + service + ["changed_windows", "heat_mmbtu"] + levels].copy()
+    baseline = base.loc[pd.MultiIndex.from_frame(schedules[keys]), ["heat_mmbtu"] + levels]
+    schedules["delta_heat_mmbtu"] = schedules.heat_mmbtu - baseline.heat_mmbtu.to_numpy()
     for col in levels:
         schedules["delta_" + col] = schedules[col] - baseline[col].to_numpy()
     schedules["changed_share_pct"] = 100 * schedules.changed_windows / schedules.windows
     schedules["co2_change_pct"] = 100 * (schedules.co2_ton / baseline.co2_ton.to_numpy() - 1)
+    schedules["delta_stack_nox_pct"] = np.where(
+        baseline[STACK].to_numpy() > 0, 100 * schedules["delta_" + STACK] / baseline[STACK].to_numpy(), np.nan
+    )
+    schedules["delta_net_nox_pct"] = np.where(
+        baseline[NET].to_numpy() > 0, 100 * schedules["delta_" + NET] / baseline[NET].to_numpy(), np.nan
+    )
+    schedules["delta_co2_ci_low_ton"] = fleet["mean_delta_co2_ci_low"].to_numpy() * schedules.windows
+    schedules["delta_co2_ci_high_ton"] = fleet["mean_delta_co2_ci_high"].to_numpy() * schedules.windows
+    schedules["delta_net_nox_ci_low_lb"] = fleet["mean_delta_system_nox_ci_low"].to_numpy() * schedules.windows
+    schedules["delta_net_nox_ci_high_lb"] = fleet["mean_delta_system_nox_ci_high"].to_numpy() * schedules.windows
+    schedules["delta_net_nox_lb_per_changed_window"] = np.where(
+        schedules.changed_windows > 0, schedules["delta_" + NET] / schedules.changed_windows, np.nan
+    )
+    schedules["avg_fuel_abatement_usd_per_short_ton"] = np.where(
+        schedules["delta_" + NET] < 0,
+        (schedules.delta_heat_mmbtu * 4.50) / (-schedules["delta_" + NET] / 2000.0),
+        np.nan,
+    )
     zero = evaluate_zero_import_parity(
         fleet[fleet.regime_slice.eq("full_market_fleet") & fleet.stratum.eq(WARM)]
     )
@@ -231,7 +250,20 @@ def dispatch_tables(data):
     zi_base = zi[zi.policy.eq("Fuel-Min")].set_index(zi_keys)
     zi_ref = zi_base.loc[pd.MultiIndex.from_frame(zi[zi_keys]), ["co2_ton", NET]]
     s5b = zi[
-        zi_keys + ["policy", "eligible_windows", "windows", "plants", "changed_windows", "delivered_gwh", "co2_ton", NET]
+        zi_keys
+        + [
+            "policy",
+            "eligible_windows",
+            "windows",
+            "plants",
+            "parents",
+            "changed_windows",
+            "delivered_gwh",
+            "co2_ton",
+            NET,
+            "mean_delta_system_nox_ci_low",
+            "mean_delta_system_nox_ci_high",
+        ]
     ].copy()
     s5b["feasibility_pct"] = 100 * s5b.windows / s5b.eligible_windows
     s5b["changed_share_pct"] = 100 * s5b.changed_windows / s5b.windows

@@ -500,8 +500,8 @@ def figS3(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_b2.set_yticks(yl, [])
     ax_b1.set_xlim(0, 18.8)
     ax_b2.set_xlim(0, 138.0)
-    ax_b1.set_xlabel(r"Hourly $\mathrm{CO_2}$ RMSE (t / h)", fontsize=6.7)
-    ax_b2.set_xlabel(r"Hourly $\mathrm{NO_x}$ RMSE (lb / h)", fontsize=6.7)
+    ax_b1.set_xlabel(r"Hourly $\mathrm{CO_2}$ RMSE (t/h)", fontsize=6.7)
+    ax_b2.set_xlabel(r"Hourly $\mathrm{NO_x}$ RMSE (lb/h)", fontsize=6.7)
     key = [
         Patch(facecolor=tint(SLATE, 0.30), label="Zero-shot"),
         Patch(facecolor=FJORD_MID, label="30-day rolling"),

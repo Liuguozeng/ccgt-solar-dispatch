@@ -53,7 +53,15 @@ def test_complete_exports(tables):
             ids = frame[keys[number]]
             assert ids.notna().all().all() and not ids.duplicated().any()
             values = frame.select_dtypes("number").drop(
-                columns=["dual_to_single_changed_share_ratio", "marginal_co2_t_per_lb_nox", "share_2026_pct"],
+                columns=[
+                    "dual_to_single_changed_share_ratio",
+                    "marginal_co2_t_per_lb_nox",
+                    "share_2026_pct",
+                    "delta_stack_nox_pct",
+                    "delta_net_nox_pct",
+                    "delta_net_nox_lb_per_changed_window",
+                    "avg_fuel_abatement_usd_per_short_ton",
+                ],
                 errors="ignore",
             )
             assert np.isfinite(values).all().all()
@@ -204,3 +212,41 @@ def test_zero_import_four_regime_table_s5b(tables):
     assert sr15_25.marginal_co2_t_per_lb_nox == pytest.approx(0.0268, abs=0.0005)
     assert sr15_26.marginal_co2_t_per_lb_nox == pytest.approx(0.0683, abs=0.0005)
     assert sr15_all.marginal_co2_t_per_lb_nox == pytest.approx(0.0679, abs=0.0005)
+    # Period-stratified feasibility ratios and strictly negative dual-header parent-cluster CIs
+    y25_d = s5b.loc[("2025", "full_market_fleet", "dual_block", MINIMUM)]
+    y25_s = s5b.loc[("2025", "full_market_fleet", "single_block", MINIMUM)]
+    y26_d = s5b.loc[("2026Q1-Q3", "full_market_fleet", "dual_block", MINIMUM)]
+    y26_s = s5b.loc[("2026Q1-Q3", "full_market_fleet", "single_block", MINIMUM)]
+    assert y25_d.feasibility_pct / y25_s.feasibility_pct == pytest.approx(4.73, abs=0.05)
+    assert y26_d.feasibility_pct / y26_s.feasibility_pct == pytest.approx(12.31, abs=0.05)
+    d15 = s5b.loc[("all_2025_2026q3", "full_market_fleet", "dual_block", "$15,000/ton")]
+    s15 = s5b.loc[("all_2025_2026q3", "full_market_fleet", "single_block", "$15,000/ton")]
+    assert d15.parents == 4 and d15.mean_delta_system_nox_ci_high < 0
+    assert s15.parents == 9 and s15.mean_delta_system_nox_ci_high == pytest.approx(0.0)
+
+
+def test_fleet_paired_cis_and_abatement_economics(tables):
+    lb_per_t = 2204.62262185
+    t3a = tables["3a"].set_index(["regime_slice", "boundary", "stratum", "topology_group", "policy"])
+    ba_15 = t3a.loc[("full_market_fleet", "ba_cems_marginal", "all", "all", "$15,000/ton")]
+    ba_40 = t3a.loc[("full_market_fleet", "ba_cems_marginal", "all", "all", "$40,000/ton")]
+    ba_mn = t3a.loc[("full_market_fleet", "ba_cems_marginal", "all", "all", MINIMUM)]
+    assert ba_15.delta_net_nox_ci_low_lb / lb_per_t == pytest.approx(-77.1, abs=0.1)
+    assert ba_15.delta_net_nox_ci_high_lb / lb_per_t == pytest.approx(-32.7, abs=0.1)
+    assert ba_15.avg_fuel_abatement_usd_per_short_ton == pytest.approx(6043, abs=5)
+    assert ba_40.delta_net_nox_ci_low_lb / lb_per_t == pytest.approx(-141.8, abs=0.1)
+    assert ba_40.delta_net_nox_ci_high_lb / lb_per_t == pytest.approx(-65.3, abs=0.1)
+    assert ba_40.avg_fuel_abatement_usd_per_short_ton == pytest.approx(15846, abs=5)
+    assert ba_mn.avg_fuel_abatement_usd_per_short_ton > 600_000
+    na_15 = t3a.loc[("full_market_fleet", "ba_cems_marginal", WARM, "all", "$15,000/ton")]
+    na_40 = t3a.loc[("full_market_fleet", "ba_cems_marginal", WARM, "all", "$40,000/ton")]
+    assert na_15.delta_stack_nox_pct == pytest.approx(-5.68, abs=0.05)
+    assert na_40.delta_stack_nox_pct == pytest.approx(-11.15, abs=0.05)
+    assert na_15.avg_fuel_abatement_usd_per_short_ton == pytest.approx(5769, abs=5)
+    sc_15 = t3a.loc[("full_market_fleet", "high_solar_curtailment", "all", "all", "$15,000/ton")]
+    sc_40 = t3a.loc[("full_market_fleet", "high_solar_curtailment", "all", "all", "$40,000/ton")]
+    assert sc_15.delta_net_nox_ci_high_lb < 0 and sc_40.delta_net_nox_ci_high_lb < 0
+    assert sc_15.avg_fuel_abatement_usd_per_short_ton == pytest.approx(6240, abs=5)
+    dt_15 = t3a.loc[("forced_deep_trough_cycling", "ba_cems_marginal", "all", "dual_block", "$15,000/ton")]
+    assert dt_15.delta_net_nox_ci_high_lb < 0
+    assert dt_15.delta_co2_ci_low_ton < 0 < dt_15.delta_co2_ci_high_ton

@@ -16,9 +16,10 @@ def load_table(data_dir, stem, *, columns=None):
             frame["schedule_sha256"] = frame["schedule_sha256"].map(bytes.hex)
         return frame
     types = {"geoid_fips5": str, "state_fips": str, "county_fips": str}
-    return pd.read_csv(
-        base / (stem + ".csv"), dtype=types, usecols=columns, low_memory=False, float_precision="round_trip"
-    )
+    kwargs = {"dtype": types, "usecols": columns, "low_memory": False}
+    if int(pd.__version__.split(".")[0]) < 3:
+        kwargs["float_precision"] = "round_trip"
+    return pd.read_csv(base / (stem + ".csv"), **kwargs)
 
 
 def load_qr_diagnostics(data_dir):

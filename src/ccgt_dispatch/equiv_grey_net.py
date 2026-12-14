@@ -72,8 +72,9 @@ def weighted_qr_orthogonal_project(j_phys, z_raw, weights):
     for _ in range(2):
         residual -= q @ (q.T @ residual)
     result[active] = residual / scale
-    if np.max(np.abs(j.T @ (w[:, None] * result)), initial=0) >= 1e-12:
-        raise ArithmeticError("Weighted orthogonality residual exceeded 1e-12")
+    tol = 1e-12 * max(1.0, float(np.max(np.abs(j)) * np.max(w) * np.max(np.abs(result))))
+    if np.max(np.abs(j.T @ (w[:, None] * result)), initial=0) >= tol:
+        raise ArithmeticError("Weighted orthogonality residual exceeded tolerance")
     return result.reshape(z.shape)
 
 

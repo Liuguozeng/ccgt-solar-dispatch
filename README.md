@@ -16,11 +16,11 @@ python scripts/reproduce_all.py --tables-only
 python scripts/reproduce_all.py --render-figures
 ```
 
-The default run writes Tables 1, 2, 3a, 3b, S1–S7 and S5b to `output/tables/`. The figure option also produces all 12 data figures (Figs. 1–6 and Figs. S1–S6) in PDF, SVG and 450-dpi PNG under `output/figures/`. The graphical abstract is a standalone vector schematic. Use `--data-dir` and `--out-dir` to select other locations. For the manuscript typography, install Times New Roman. The figures use a serif fallback when it is unavailable.
+The default run writes Tables 1, 2, 3a, 3b, and S1–S7 (including S5b) to `output/tables/`. The figure option also produces all 12 data figures (Figs. 1–6 and Figs. S1–S6) in PDF, SVG and 450-dpi PNG under `output/figures/`. The graphical abstract is a standalone vector schematic. Use `--data-dir` and `--out-dir` to select other locations. For the manuscript typography, install Times New Roman. The figures use a serif fallback when it is unavailable.
 
 ## Data and methods
 
-Hourly U.S. EPA emissions records and EIA generator and balancing-authority data cover January 2022 through September 2026. Weather observations enter the operating comparisons. EPA ozone designations and Census boundaries locate plants within the contiguous United States. The primary afternoon window covers 13:00 through 17:59 local standard time. In system-level comparisons, net NOₓ combines stack emissions with modeled replacement generation.
+Hourly U.S. EPA emissions records and EIA generator and balancing-authority data span January 2022 through September 2026, paired with NOAA surface weather, EPA ozone designations, and U.S. Census boundaries across the contiguous United States. The primary afternoon window covers 13:00 through 17:59 local standard time, and system-level net NOₓ combines stack emissions with modeled replacement generation.
 
 The [data dictionary](data/README.md) identifies the empirical tables, model outputs, physical units and geographic archives. The package runs offline with these files.
 

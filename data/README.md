@@ -1,8 +1,8 @@
 # Study data
 
-The files cover US combined-cycle generation from January 2022 through September 2026. EPA CEMS/ECMPS supplies hourly stack emissions, fuel heat input and turbine operation. EIA Forms 860 and 923 supply generator configuration and generation records. EIA-930 supplies balancing-authority demand, generation and solar output. NOAA surface observations supply ambient weather. County status follows EPA's 2015 eight-hour ozone standard. The two geographic archives are 2023 US Census cartographic boundaries at 1:20 million scale.
+The files cover U.S. combined-cycle generation from January 2022 through September 2026. Hourly stack emissions, fuel heat input, and turbine operation come from EPA CEMS/ECMPS; generator configuration and monthly net generation come from EIA Forms 860 and 923; balancing-authority demand, generation, and solar output come from EIA-930; and ambient weather comes from NOAA surface observations. County status follows EPA's 2015 eight-hour ozone standard, paired with 2023 U.S. Census cartographic boundaries at 1:20 million scale.
 
-Time-of-day comparisons use local standard time (LST). The primary afternoon window is 13:00 ≤ hour < 18:00. Columns ending in `_12_19` use the alternative window. Heat is in million British thermal units (MMBtu), CO₂ mass in metric tons, and NOₓ mass in pounds. NOₓ prices use US dollars per **short ton** (2,000 lb). Power is in MW and energy in MWh unless the column gives another scale. Plant and county codes are identifiers. A parent is the ownership group used for inference.
+Time-of-day comparisons use local standard time (LST). The primary afternoon window is 13:00 ≤ hour < 18:00. Columns ending in `_12_19` use the alternative window. Heat is in million British thermal units (MMBtu), CO₂ mass in metric tonnes, and NOₓ mass in pounds. NOₓ prices use U.S. dollars per **short ton** (2,000 lb). Power is in MW and energy in MWh unless the column gives another scale. Plant and county codes are identifiers. A parent is the ownership group used for inference.
 
 ## Fleet, geography and restart timing
 

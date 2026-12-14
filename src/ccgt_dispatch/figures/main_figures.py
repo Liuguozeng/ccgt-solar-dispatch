@@ -6,7 +6,7 @@ from pathlib import Path
 
 import matplotlib.patheffects as pe
 from matplotlib.colors import ListedColormap
-from matplotlib.patches import Circle, FancyBboxPatch, Patch, Polygon, Rectangle
+from matplotlib.patches import Circle, Patch, Polygon, Rectangle
 from matplotlib.lines import Line2D
 import numpy as np
 import pandas as pd
@@ -38,6 +38,7 @@ from .style import (
     ROSE_DEEP,
     ROSE_MID,
     ROSE_TINT,
+    RULE,
     SLATE,
     SLATE_DARK,
     SURFACE,
@@ -179,10 +180,19 @@ def fig1(data_dir: Path, fig_dir: Path) -> list[Path]:
     )
     nox_base = np.maximum(nox_tot - nox_exc, 0.0)
     ax_b3.fill_between(
-        xh, 0, nox_base, facecolor=FJORD_TINT, edgecolor=FJORD_MID, lw=0.95, label="Steady baseline"
+        xh, 0, nox_base, facecolor=FJORD_TINT, edgecolor="none", zorder=2
     )
+    ax_b3.plot(xh, nox_base, color=FJORD_MID, lw=1.15, zorder=3)
     ax_b3.fill_between(
-        xh, nox_base, nox_tot, facecolor=tint(ROSE, 0.46), edgecolor=ROSE, lw=1.15, label="Startup excess"
+        xh,
+        nox_base,
+        nox_tot,
+        where=nox_exc > 0.5,
+        interpolate=True,
+        facecolor=tint(ROSE, 0.48),
+        edgecolor=ROSE,
+        lw=1.0,
+        zorder=4,
     )
     ign_rows = duck_df[duck_df["startup_emission_records"] > 0]
     if not ign_rows.empty:
@@ -193,8 +203,8 @@ def fig1(data_dir: Path, fig_dir: Path) -> list[Path]:
         ax_b3.annotate(
             f"+{jump_lb} lb $\\mathrm{{NO_x}}$ jump (+{excess_lb} lb excess)",
             xy=(i0, nox_tot[i0]),
-            xytext=(max(i0 - 19, 0.5), nox_tot.max() * 1.15),
-            fontsize=6.1,
+            xytext=(max(i0 - 21, 0.5), nox_tot.max() * 1.18),
+            fontsize=6.0,
             fontweight="bold",
             color=ROSE_DEEP,
             arrowprops=dict(arrowstyle="->", color=ROSE, lw=0.8),
@@ -202,10 +212,21 @@ def fig1(data_dir: Path, fig_dir: Path) -> list[Path]:
     ticks_b = np.arange(0, len(xh), 8)
     ax_b3.set_xticks(ticks_b, [f"{int(duck_df['hour_lst'].iloc[t]):02d}:00" for t in ticks_b], fontsize=6.5)
     ax_b3.set_xlim(-0.5, len(xh) - 0.5)
-    ax_b3.set_ylim(0, nox_tot.max() * 1.26)
+    ax_b3.set_ylim(0, nox_tot.max() * 1.34)
     ax_b3.set_ylabel("Stack $\\mathrm{NO_x}$\n(lb/h)", fontsize=7.0)
     ax_b3.set_xlabel("Plant local standard time (LST)", fontsize=7.1)
-    ax_b3.legend(frameon=False, fontsize=6.0, loc="lower right", ncol=2)
+    ax_b3.legend(
+        handles=[
+            Patch(facecolor=FJORD_TINT, edgecolor=FJORD_MID, lw=0.9, label="Steady baseline"),
+            Patch(facecolor=tint(ROSE, 0.48), edgecolor=ROSE, lw=0.9, label="Startup excess"),
+        ],
+        frameon=False,
+        fontsize=5.9,
+        loc="upper right",
+        ncol=2,
+        columnspacing=0.9,
+        handlelength=1.1,
+    )
 
     qh = diu_df[diu_df["row_type"] == "quarterly_hourly"].copy()
     m_tot = int(qh[qh["entry_period"] == "morning_06_12"]["gt_reignitions"].sum())
@@ -325,7 +346,7 @@ def fig1(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_d_top.tick_params(axis="x", bottom=False, labelbottom=False)
     for sp in ax_d_top.spines.values():
         sp.set_visible(False)
-    cb_ax = fig.add_axes([left, 0.400, 0.215, 0.010])
+    cb_ax = fig.add_axes([left + (width - 0.215) / 2, 0.400, 0.215, 0.010])
     cb = fig.colorbar(im_d, cax=cb_ax, orientation="horizontal")
     cb.outline.set_linewidth(0.4)
     cb.ax.tick_params(labelsize=5.7, length=2, pad=1)
@@ -349,14 +370,22 @@ def fig1(data_dir: Path, fig_dir: Path) -> list[Path]:
         lower, upper = np.array([test.proportion_ci(method="wilson") for test in estimates]).T
         ax_d_bot.fill_between(xq, 100 * lower, 100 * upper, facecolor=color, alpha=0.25, lw=0)
         ax_d_bot.plot(xq, [100 * test.statistic for test in estimates], color=color, lw=1.45,
-                      label=f"{label} entry ({share:.1f}%)")
+                      label=f"{label} ({share:.1f}%)")
     qticks = [0, 4, 8, 12, 16]
     ax_d_bot.set_xticks(qticks, [quarters[i][:4] for i in qticks], fontsize=6.3)
     ax_d_bot.set_xlim(-0.5, len(quarters) - 0.5)
-    ax_d_bot.set_ylim(0, 103)
+    ax_d_bot.set_ylim(0, 105)
     ax_d_bot.set_ylabel("Share (%)", fontsize=7.0)
+    handles_d, _ = ax_d_bot.get_legend_handles_labels()
+    handles_d.append(Patch(facecolor=FJORD_TINT, edgecolor="none", label="Q2–Q3"))
     ax_d_bot.legend(
-        frameon=False, fontsize=5.6, loc="upper center", ncol=2, columnspacing=1.0
+        handles=handles_d,
+        frameon=False,
+        fontsize=5.5,
+        loc="upper center",
+        ncol=3,
+        columnspacing=0.8,
+        handlelength=1.1,
     )
 
     return save_figure(fig, fig_dir / "fig1_solar_afternoon_synchronization")
@@ -381,7 +410,7 @@ def fig2(data_dir: Path, fig_dir: Path) -> list[Path]:
         "split_minus_mode_heat_rate_mmbtu_per_mwh"
     ].dropna()
     if balanced.empty or pooled.empty:
-        raise RuntimeError(
+        raise ValueError(
             "Missing 4-h all_three_orientations plant_paired rows in fig2_dualblock_consolidation.csv"
         )
     balanced_mean = float(balanced.mean())
@@ -464,7 +493,7 @@ def fig2(data_dir: Path, fig_dir: Path) -> list[Path]:
             color=CHARCOAL,
         )
     ax_plants.set_yticks(yp, [f"#{int(code)}" for code in differences.index], fontsize=6.1, color=CHARCOAL)
-    ax_plants.set_xlim(-0.31, 0.66)
+    ax_plants.set_xlim(-0.24, 0.53)
     ax_plants.set_xlabel("1+1 − Balanced\n(MMBtu/MWh)", fontsize=6.9)
 
     boot = dual[(dual["row_type"] == "plant_paired_bootstrap") & (dual["interior_dwell_h"] == 4.0)].copy()
@@ -674,9 +703,9 @@ def fig3(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_a2.set_ylabel(r"Cum. $\Delta\mathrm{NO_x}$ (lb)", fontsize=6.9, color=ROSE_DEEP)
     ax_a2.set_xlabel(r"Hours from trough entry ($t_0 = 0$)", fontsize=7.2)
 
-    panel_header(fig, 0.467, 0.974, "b", "Cooling and restart costs")
-    ax_b_top = fig.add_axes([0.525, 0.747, 0.435, 0.147])
-    ax_b_bot = fig.add_axes([0.525, 0.553, 0.435, 0.15], sharex=ax_b_top)
+    panel_header(fig, 0.505, 0.974, "b", "Cooling and restart costs")
+    ax_b_top = fig.add_axes([0.556, 0.742, 0.406, 0.145])
+    ax_b_bot = fig.add_axes([0.556, 0.553, 0.406, 0.148], sharex=ax_b_top)
     bands = cool_fe[cool_fe.row_type.eq("within_block_fe_band") & cool_fe.min_events_per_block_band.eq(3)]
     curves = cool_fe[cool_fe.row_type.eq("within_block_continuous_curve")]
     band_order = ["1-4", "5-8", "9-18", "19-36", "37-72", "73+"]
@@ -733,21 +762,21 @@ def fig3(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_b_top.legend(
         handles=handles,
         loc="lower center",
-        bbox_to_anchor=(0.5, 1.15),
+        bbox_to_anchor=(0.5, 1.18),
         ncol=3,
-        fontsize=6.25,
-        columnspacing=1.1,
-        handletextpad=0.4,
+        fontsize=6.05,
+        columnspacing=0.95,
+        handletextpad=0.35,
         frameon=False,
     )
     ax_b_top.text(
         0.5,
-        1.04,
+        1.035,
         "Points & 95% CIs: block-FE medians  ·  Solid/dashed: OLS means (τ ≥ 2.5 h)  ·  Dotted: cross-block medians",
         ha="center",
         va="bottom",
         transform=ax_b_top.transAxes,
-        fontsize=5.8,
+        fontsize=5.65,
         color=SLATE_DARK,
     )
 
@@ -806,12 +835,13 @@ def fig3(data_dir: Path, fig_dir: Path) -> list[Path]:
         color=ROSE_DEEP,
     )
     ax_c.text(
-        -380,
-        -550,
+        -384,
+        -415,
         f"Dual-win (n={n_dual_all})\n−$\\mathrm{{CO_2}}$, −$\\mathrm{{NO_x}}$",
         fontsize=5.9,
         fontweight="bold",
         color=FJORD_DEEP,
+        va="top",
         zorder=8,
     )
     penalty_count = pairs.delta_co2_metric_ton.gt(0).sum()
@@ -835,7 +865,7 @@ def fig3(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_c_rt.set_ylim(-590, 480)
     ax_c_rt.set_axis_off()
 
-    panel_header(fig, 0.515, 0.458, "d", "Conflict by trough duration")
+    panel_header(fig, 0.505, 0.458, "d", "Conflict by trough duration")
     ax_d_top = fig.add_axes([0.588, 0.214, 0.374, 0.168])
     ax_d_bot = fig.add_axes([0.588, 0.088, 0.374, 0.092])
     style_axis(ax_d_top, grid="y")
@@ -968,41 +998,25 @@ def fig3(data_dir: Path, fig_dir: Path) -> list[Path]:
     return save_figure(fig, fig_dir / "fig3_transition_memory_and_quadrants")
 
 
-def _pill(ax, x, y, width, height, fc, ec="none", lw=0.75, radius=2.4, zorder=2):
-    """Add a cleanly rounded card or equipment capsule."""
-    patch = FancyBboxPatch(
-        (x, y),
-        width,
-        height,
-        boxstyle=f"round,pad=0,rounding_size={radius}",
-        facecolor=fc,
-        edgecolor=ec,
-        linewidth=lw,
-        zorder=zorder,
-    )
-    ax.add_patch(patch)
-    return patch
-
-
 def _header_trains(ax):
-    """Draw minimalist dual- and single-header layouts and their auxiliary steam link."""
-    dotted = (0, (2.5, 2))
+    """Draw dual- and single-header layouts and their auxiliary steam connection."""
+    dotted = (0, (2.5, 2.0))
+    dashed = (0, (3.0, 2.0))
 
-    def train_unit(y_mid, active, accent, tint_fill, off_label="CT"):
-        """Single unified CT+HRSG capsule without wireframe clutter."""
+    def train_unit(y_mid, active, accent, tint_fill, off_label="CT", standby=False):
         h = 11.2
         y0 = y_mid - h / 2
         if active:
-            _pill(ax, 2, y0, 78, h, fc=tint_fill, ec=accent, lw=0.85, radius=2.2, zorder=2)
-            _pill(ax, 2, y0, 25, h, fc=accent, ec=accent, lw=0.85, radius=2.2, zorder=3)
-            ax.add_patch(Rectangle((22, y0 + 0.4), 5.2, h - 0.8, fc=accent, ec="none", zorder=3))
+            ax.add_patch(Rectangle((2, y0), 25, h, fc=accent, ec=accent, lw=0.85, zorder=3))
+            ax.add_patch(Rectangle((27, y0), 53, h, fc=tint_fill, ec=accent, lw=0.85, zorder=2))
             ax.text(14.5, y_mid, "CT", ha="center", va="center", fontsize=6.2, weight="bold", color=WHITE, zorder=4)
             ax.text(53.5, y_mid, "HRSG", ha="center", va="center", fontsize=6.2, weight="bold", color=accent, zorder=4)
         else:
-            _pill(ax, 2, y0, 78, h, fc=SURFACE, ec=MIST, lw=0.75, radius=2.2, zorder=2)
-            ax.plot([27, 27], [y0 + 2.0, y0 + h - 2.0], color=MIST, lw=0.6, zorder=3)
-            ax.text(14.5, y_mid, off_label, ha="center", va="center", fontsize=5.9, color=SLATE, zorder=4)
-            ax.text(53.5, y_mid, "HRSG", ha="center", va="center", fontsize=5.9, color=SLATE, zorder=4)
+            fill = WHITE if standby else SURFACE
+            ax.add_patch(Rectangle((2, y0), 25, h, fc=fill, ec=MIST, lw=0.75, zorder=2))
+            ax.add_patch(Rectangle((27, y0), 53, h, fc=fill, ec=MIST, lw=0.75, zorder=2))
+            ax.text(14.5, y_mid, off_label, ha="center", va="center", fontsize=5.9, color=SLATE, zorder=3)
+            ax.text(53.5, y_mid, "HRSG", ha="center", va="center", fontsize=5.9, color=SLATE, zorder=3)
 
     def st_wedge(y_mid, fill, edge, text_color, lw=0.95):
         ax.add_patch(
@@ -1012,17 +1026,14 @@ def _header_trains(ax):
                 fc=fill,
                 ec=edge,
                 lw=lw,
-                joinstyle="round",
                 zorder=3,
             )
         )
         ax.text(119.5, y_mid, "ST", ha="center", va="center", fontsize=6.3, weight="bold", color=text_color, zorder=4)
 
-    # Dual header 2x(2x1)
-    ax.text(2, 143, "Dual header 2×(2×1)", va="center", fontsize=7.5, weight="bold", color=FJORD_DEEP)
+    ax.text(2, 146, "Dual header 2×(2×1)", va="center", fontsize=7.5, weight="bold", color=FJORD_DEEP)
 
-    # Block A: 2+0 Full admission
-    ya = 117.5
+    ya = 122.0
     train_unit(ya + 8.0, True, FJORD_DEEP, FJORD_TINT)
     train_unit(ya - 8.0, True, FJORD_DEEP, FJORD_TINT)
     for lvl in (ya + 8.0, ya - 8.0):
@@ -1032,19 +1043,18 @@ def _header_trains(ax):
     ax.text(136, ya + 4.3, "A · 2+0", va="center", fontsize=6.9, weight="bold", color=FJORD_DEEP)
     ax.text(136, ya - 4.7, "Full admission", va="center", fontsize=6.3, color=SLATE_DARK)
 
-    # Block B: Warm standby (single calm ghosted silhouette aligned to x = 2)
-    yb = 73.5
-    _pill(ax, 2.0, yb - 14.5, 130.5, 29.0, fc=SURFACE, ec=MIST, lw=0.75, radius=3.0, zorder=1)
-    for lvl in (yb + 6.8, yb - 6.8):
-        _pill(ax, 5.5, lvl - 4.6, 73.0, 9.2, fc=WHITE, ec=MIST, lw=0.6, radius=1.8, zorder=2)
-        ax.text(17.5, lvl, "CT", ha="center", va="center", fontsize=5.8, color=SLATE, zorder=3)
-        ax.text(53.0, lvl, "HRSG", ha="center", va="center", fontsize=5.8, color=SLATE, zorder=3)
-        ax.plot([78.5, 91, 91], [lvl, lvl, yb], color=MIST, lw=0.95, zorder=2)
+    yb = 76.0
+    ax.add_patch(
+        Rectangle((0.5, yb - 15.8), 131.5, 31.6, fc="none", ec=MIST, lw=0.75, ls=dashed, zorder=1)
+    )
+    train_unit(yb + 8.0, False, FJORD_DEEP, FJORD_TINT, standby=True)
+    train_unit(yb - 8.0, False, FJORD_DEEP, FJORD_TINT, standby=True)
+    for lvl in (yb + 8.0, yb - 8.0):
+        ax.plot([80, 91, 91], [lvl, lvl, yb], color=MIST, lw=1.0, zorder=2)
     ax.plot([91, 107], [yb, yb], color=MIST, lw=1.0, zorder=2)
     st_wedge(yb, WHITE, MIST, SLATE, lw=0.8)
     ax.text(136, yb, "B · Warm standby", va="center", fontsize=6.7, color=SLATE_DARK)
 
-    # Auxiliary steam link from Block A header to Block B header
     ax.annotate(
         "",
         (99, yb + 1.5),
@@ -1052,11 +1062,10 @@ def _header_trains(ax):
         arrowprops=dict(arrowstyle="-|>", color=OCHRE_DEEP, ls=dotted, lw=1.0, mutation_scale=7.5, shrinkA=0, shrinkB=0),
         zorder=5,
     )
-    ax.text(105, 97.5, "Aux. steam", va="center", fontsize=6.4, color=OCHRE_DEEP)
+    ax.text(105, 99.5, "Aux. steam", va="center", fontsize=6.4, color=OCHRE_DEEP)
 
-    # Single header 2x1 (separated by whitespace, no cluttering rule)
-    ax.text(2, 43.5, "Single header 2×1", va="center", fontsize=7.5, weight="bold", color=ROSE_DEEP)
-    ys = 20.5
+    ax.text(2, 45.5, "Single header 2×1", va="center", fontsize=7.5, weight="bold", color=ROSE_DEEP)
+    ys = 21.0
     train_unit(ys + 8.0, True, ROSE_DEEP, ROSE_TINT)
     train_unit(ys - 8.0, False, ROSE_DEEP, ROSE_TINT, off_label="CT (off)")
     ax.plot([80, 91, 91], [ys + 8.0, ys + 8.0, ys], color=ROSE_DEEP, lw=1.6, solid_capstyle="butt", zorder=2)
@@ -1066,15 +1075,16 @@ def _header_trains(ax):
     ax.text(136, ys + 4.3, "Part-load", va="center", fontsize=6.9, weight="bold", color=ROSE_DEEP)
     ax.text(136, ys - 4.7, "Locked admission", va="center", fontsize=6.3, color=SLATE_DARK)
 
-    # Right-side collector linking both topologies cleanly into State
     ax.plot([196, 196], [ys, ya], color=MIST, lw=0.85, zorder=1)
     for y_tick in (ya, yb, ys):
         ax.plot([192, 196], [y_tick, y_tick], color=MIST, lw=0.85, zorder=1)
 
 
 def _equivgrey_flow(ax):
-    """Draw the S2 equivariance gate, flush-edged architecture cards and output node."""
-    def arrow(start, end, color=SLATE, lw=0.75, size=6.0, style="-|>"):
+    """Draw the S2 equivariance operator, physical and residual tracks, and output readout."""
+    dashed = (0, (3.0, 2.0))
+
+    def arrow(start, end, color=SLATE, lw=0.8, size=6.2, style="-|>"):
         ax.annotate(
             "",
             end,
@@ -1083,87 +1093,84 @@ def _equivgrey_flow(ax):
             zorder=4,
         )
 
-    # State bridge collecting from both topologies into flush S2 module edge (x = 236)
-    ax.text(216, 89, "State", fontsize=7.1, weight="bold", color=FJORD_DEEP, ha="center", va="center")
-    ax.text(216, 65.5, r"$(k,\,G,\,\tau_{\mathrm{off}})$", fontsize=6.9, color=SLATE_DARK, ha="center", va="center")
-    arrow((196, 76), (236, 76), color=FJORD_DEEP, lw=1.0, size=7.5)
+    ax.text(217, 87.5, "State", fontsize=7.1, weight="bold", color=FJORD_DEEP, ha="center", va="center")
+    ax.text(217, 64.5, r"$(k,\,G,\,\tau_{\mathrm{off}})$", fontsize=6.9, color=SLATE_DARK, ha="center", va="center")
+    arrow((196, 76), (238, 76), color=FJORD_DEEP, lw=1.05, size=7.5)
 
-    # Vertical S2 equivariance module (flush outer container anchors both entry and exit stems)
-    _pill(ax, 236, 42.5, 52, 67, fc=WHITE, ec=MIST, lw=0.8, radius=3.2, zorder=1)
-    _pill(ax, 241, 89.5, 42, 15.0, fc=FJORD_TINT, ec=FJORD_MID, lw=0.75, radius=2.2, zorder=2)
-    ax.text(262, 97.0, "Block A", fontsize=6.7, weight="bold", color=FJORD_DEEP, ha="center", va="center", zorder=3)
-    _pill(ax, 241, 47.5, 42, 15.0, fc=SURFACE, ec=MIST, lw=0.75, radius=2.2, zorder=2)
-    ax.text(262, 55.0, "Block B", fontsize=6.7, weight="bold", color=SLATE_DARK, ha="center", va="center", zorder=3)
-    arrow((256, 64.5), (256, 87.5), color=FJORD_DEEP, lw=0.9, size=6.0, style="<->")
-    ax.text(270, 76, r"$S_2$", fontsize=7.4, color=FJORD_DEEP, ha="center", va="center", zorder=3)
+    # S2 twin-block equivariance operator
+    ax.plot([238, 238], [58.5, 93.5], color=SLATE, lw=0.8, zorder=2)
+    ax.plot([238, 243], [93.5, 93.5], color=SLATE, lw=0.8, zorder=2)
+    ax.plot([238, 243], [58.5, 58.5], color=SLATE, lw=0.8, zorder=2)
+    ax.add_patch(Rectangle((243, 86), 44, 15, fc=WHITE, ec=FJORD_DEEP, lw=0.85, zorder=2))
+    ax.text(265, 93.5, "Block A", fontsize=6.7, weight="bold", color=FJORD_DEEP, ha="center", va="center", zorder=3)
+    ax.add_patch(Rectangle((243, 51), 44, 15, fc=WHITE, ec=SLATE, lw=0.80, ls=dashed, zorder=2))
+    ax.text(265, 58.5, "Block B", fontsize=6.7, color=SLATE_DARK, ha="center", va="center", zorder=3)
+    arrow((258, 67.5), (258, 84.5), color=FJORD_DEEP, lw=0.9, size=5.8, style="<->")
+    ax.text(272, 76, r"$S_2$", fontsize=7.5, color=FJORD_DEEP, ha="center", va="center", zorder=3)
+    ax.plot([287, 292], [93.5, 93.5], color=SLATE, lw=0.8, zorder=2)
+    ax.plot([287, 292], [58.5, 58.5], color=SLATE, lw=0.8, zorder=2)
+    ax.plot([292, 292], [58.5, 93.5], color=SLATE, lw=0.8, zorder=2)
 
-    # Clean flush input fork from S2 module right edge (x = 288) to both cards (x = 306)
-    ax.plot([288, 295], [76, 76], color=FJORD_DEEP, lw=0.9, zorder=2)
-    ax.plot([295, 295], [39, 113], color=SLATE, lw=0.75, zorder=2)
-    arrow((295, 113), (306, 113), color=SLATE, lw=0.75, size=5.8)
-    arrow((295, 39), (306, 39), color=SLATE, lw=0.75, size=5.8)
+    # Parallel fork to physical backbone and orthogonal residual
+    ax.plot([292, 301], [76, 76], color=FJORD_DEEP, lw=0.95, zorder=2)
+    ax.plot([301, 301], [41, 111], color=SLATE, lw=0.8, zorder=2)
+    arrow((301, 111), (314, 111), color=FJORD_DEEP, lw=0.85, size=6.0)
+    arrow((301, 41), (314, 41), color=OCHRE_DEEP, lw=0.85, size=6.0)
 
-    # Upper card: Physical Backbone (x = 306..444, y = 84..142)
-    _pill(ax, 306, 84, 138, 58, fc=FJORD_TINT, ec=FJORD_MID, lw=0.8, radius=3.0, zorder=1)
-    ax.text(314.0, 129.5, "Physical Backbone", fontsize=7.5, weight="bold", color=FJORD_DEEP, ha="left", va="center")
-    ax.text(314.0, 113.5, "Convex Willans + 95% hinge", fontsize=6.5, color=CHARCOAL, ha="left", va="center")
-    ax.text(314.0, 98.0, "Thermal memory · τ = 8, 36 h", fontsize=6.3, color=SLATE_DARK, ha="left", va="center")
-    # Axis-free minimalist duct-hinge sparkline glyph
-    ax.add_patch(Rectangle((426, 94), 12, 34, fc=ROSE_TINT, ec="none", zorder=2))
-    sx = np.linspace(406, 438, 60)
-    sy = 97 + 0.34 * (sx - 406) + 1.05 * np.maximum(sx - 426, 0)
-    ax.plot(sx, sy, color=FJORD_DEEP, lw=1.35, zorder=3)
-    ax.plot(426, 97 + 0.34 * 20, "o", ms=3.0, color=ROSE_DEEP, zorder=4)
+    # Physical backbone track
+    ax.plot([314, 314], [87, 135], color=FJORD_DEEP, lw=2.1, solid_capstyle="butt", zorder=3)
+    ax.plot([314, 448], [135, 135], color=RULE, lw=0.65, zorder=2)
+    ax.plot([314, 448], [87, 87], color=RULE, lw=0.65, zorder=2)
+    ax.text(321, 124.5, "Physical backbone", fontsize=7.6, weight="bold", color=FJORD_DEEP, ha="left", va="center")
+    ax.text(321, 110.5, "Convex Willans + 95% duct hinge", fontsize=6.6, color=CHARCOAL, ha="left", va="center")
+    ax.text(321, 96.5, "Dual thermal memory · τ = 8, 36 h", fontsize=6.4, color=SLATE_DARK, ha="left", va="center")
 
-    # Lower card: Orthogonal Residual (x = 306..444, y = 10..68)
-    _pill(ax, 306, 10, 138, 58, fc=OCHRE_TINT, ec=OCHRE, lw=0.8, radius=3.0, zorder=1)
-    ax.text(314.0, 55.5, "Orthogonal Residual", fontsize=7.5, weight="bold", color=OCHRE_DEEP, ha="left", va="center")
-    ax.text(314.0, 40.5, "Weighted-QR projection", fontsize=6.5, color=CHARCOAL, ha="left", va="center")
-    ax.text(314.0, 22.5, r"$J_{\mathrm{phys}}^{\top}\,W\,Z_{\perp} = 0$", fontsize=8.2, color=CHARCOAL, ha="left", va="center")
-    # Minimalist orthogonal glyph (clean right angle inside card)
-    arrow((412, 22), (436, 22), color=OCHRE_DEEP, lw=0.95, size=5.5)
-    arrow((412, 22), (412, 48), color=OCHRE_DEEP, lw=0.95, size=5.5)
-    ax.plot([412, 417, 417], [27, 27, 22], color=OCHRE_DEEP, lw=0.7, zorder=3)
-    ax.text(421, 46, r"$Z_{\perp}$", fontsize=6.4, color=OCHRE_DEEP, ha="center", va="center")
-    ax.text(431, 15.5, r"$J_{\mathrm{phys}}$", fontsize=6.2, color=OCHRE_DEEP, ha="center", va="center")
+    # Orthogonal residual track
+    ax.plot([314, 314], [17, 65], color=OCHRE_DEEP, lw=2.1, solid_capstyle="butt", zorder=3)
+    ax.plot([314, 448], [65, 65], color=RULE, lw=0.65, zorder=2)
+    ax.plot([314, 448], [17, 17], color=RULE, lw=0.65, zorder=2)
+    ax.text(321, 54.5, "Orthogonal residual", fontsize=7.6, weight="bold", color=OCHRE_DEEP, ha="left", va="center")
+    ax.text(321, 40.5, "Weighted-QR projection", fontsize=6.6, color=CHARCOAL, ha="left", va="center")
+    ax.text(321, 25.5, r"$J_{\mathrm{phys}}^{\top}\,W\,Z_{\perp} = 0$", fontsize=8.3, color=CHARCOAL, ha="left", va="center")
 
-    # Flush output merge from right card edge (x = 444) to summing node
-    for y_card in (113, 39):
-        ax.plot([444, 458, 458], [y_card, y_card, 76], color=SLATE, lw=0.75, zorder=2)
-    ax.add_patch(Circle((458, 76), 6.6, fc=WHITE, ec=FJORD_DEEP, lw=1.0, zorder=3))
-    ax.plot(458, 76, "+", ms=6.8, mew=1.1, color=FJORD_DEEP, zorder=4)
-    arrow((464.6, 76), (477, 76), color=FJORD_DEEP, lw=1.0, size=6.8)
+    # Summation node and output readout
+    for y_track in (111, 41):
+        ax.plot([448, 463, 463], [y_track, y_track, 76], color=SLATE, lw=0.8, zorder=2)
+    ax.add_patch(Circle((463, 76), 6.5, fc=WHITE, ec=FJORD_DEEP, lw=1.0, zorder=3))
+    ax.plot(463, 76, "+", ms=6.8, mew=1.1, color=FJORD_DEEP, zorder=4)
+    arrow((469.5, 76), (484, 76), color=FJORD_DEEP, lw=1.05, size=6.8)
 
-    # Flush output card (x = 477..568, y = 49..103)
-    _pill(ax, 477, 49, 91, 54, fc=SURFACE, ec=FJORD_MID, lw=0.85, radius=3.0, zorder=2)
-    ax.text(522.5, 89.5, "Smooth rates", fontsize=7.3, weight="bold", color=FJORD_DEEP, ha="center", va="center")
+    ax.plot([484, 484], [51, 101], color=FJORD_DEEP, lw=2.1, solid_capstyle="butt", zorder=3)
+    ax.plot([484, 568], [101, 101], color=RULE, lw=0.65, zorder=2)
+    ax.plot([484, 568], [51, 51], color=RULE, lw=0.65, zorder=2)
+    ax.text(491, 90.5, "Smooth rates", fontsize=7.5, weight="bold", color=FJORD_DEEP, ha="left", va="center")
     ax.text(
-        522.5,
-        75.5,
+        491,
+        76.0,
         r"Heat, $\mathrm{CO_2}$ & $\mathrm{NO_x}$",
         fontsize=6.9,
         color=CHARCOAL,
-        ha="center",
+        ha="left",
         va="center",
     )
     ax.text(
-        522.5,
-        61.0,
+        491,
+        61.5,
         "Epigraph MILP · 24-h replay",
         fontsize=6.1,
         color=SLATE_DARK,
         style="italic",
-        ha="center",
+        ha="left",
         va="center",
     )
 
 
 def _architecture_panel(fig):
-    """Use one point-scale canvas for the header layouts, S2 gate and model tracks."""
+    """Render header layouts and the EquivGrey-Net block diagram on a shared coordinate canvas."""
     ax = fig.add_axes([0.03, 0.682, 0.94, 0.278])
     ax.set(xlim=(0, 568), ylim=(0, 173), aspect="equal")
     ax.set_axis_off()
-    for left, right, title in [(2, 196, "Steam-header topologies"), (236, 568, "EquivGrey-Net architecture")]:
+    for left, right, title in [(2, 196, "Steam-header topologies"), (238, 568, "EquivGrey-Net architecture")]:
         ax.text(left, 165, title, va="center", color=FJORD_DEEP, fontsize=8.4, weight="bold")
         ax.plot([left, right], [155.5, 155.5], color=MIST, lw=0.55)
     _header_trains(ax)
@@ -1232,7 +1239,7 @@ def fig4(data_dir: Path, fig_dir: Path) -> list[Path]:
     labels = [a.replace("Via ", "").replace("Turndown to 1", "1 GT online") for a in actions]
     phases = [
         ("2+2", "self_reserve", "deeper_feasible_hold", "Dual 2+2 · self-reserve"),
-        ("2+1", "system_reserve", "below_hold_mol", "Dual 2+1 · deep trough (<2+1 MOL)"),
+        ("2+1", "system_reserve", "below_hold_mol", "Dual 2+1 · deep trough"),
         ("2x1", "system_reserve", "deeper_feasible_hold", "Single 2×1"),
     ]
     first = None
@@ -1309,12 +1316,12 @@ def fig4(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax.set_xlim(0, 40)
     ax.set_xlabel(r"$\mathrm{NO_x}$ shadow price (thousand USD/short ton)", fontsize=7)
     ax.set_ylabel("Cost vs hold (thousand USD)", fontsize=7)
-    ax.set_title("7 h self-reserve trough · dual 2+1   (lower = cheaper than hold)", fontsize=6.6, pad=6)
+    ax.set_title("7 h self-reserve trough · dual 2+1 · lower = cheaper than hold", fontsize=6.6, pad=6)
     ax.legend(loc="upper left", frameon=False, fontsize=6.6)
 
     panel_header(fig, 0.52, 0.273, "d", "Asymmetric block loading")
-    upper = fig.add_axes([0.592, 0.153, 0.355, 0.074])
-    lower = fig.add_axes([0.592, 0.063, 0.355, 0.066], sharex=upper)
+    upper = fig.add_axes([0.592, 0.155, 0.355, 0.078])
+    lower = fig.add_axes([0.592, 0.063, 0.355, 0.072], sharex=upper)
     rows = surface[surface.topology.eq("2+1") & surface.reserve_boundary.eq("system_reserve")]
     series = []
     for demand, splits in rows.groupby("demand_mw"):
@@ -1329,12 +1336,14 @@ def fig4(data_dir: Path, fig_dir: Path) -> list[Path]:
         heat_ref = np.interp(reference, splits.block_a_mw, splits.heat_mmbtu_per_h, left=np.nan, right=np.nan)
         series.append((demand, best.block_a_mw - reference, heat_ref - best.heat_mmbtu_per_h))
     demand, deviation, saving = np.array(series).T
-    for ax, y, color in [(upper, deviation, FJORD), (lower, saving, ROSE_DEEP)]:
+    for ax, y, color in [(upper, deviation, FJORD), (lower, saving, FJORD_DEEP)]:
         style_axis(ax, grid="y")
         ax.axhline(0, color=SLATE, lw=0.5, ls="--", alpha=0.7)
         ax.fill_between(demand, 0, y, color=tint(color, 0.13), lw=0)
         ax.plot(demand, y, color=color, lw=1.3)
     upper.tick_params(axis="x", bottom=False, labelbottom=False)
+    upper.set_ylim(-32, 54)
+    upper.set_yticks([-25, 0, 25, 50])
     upper.set_ylabel(r"$G_A^* − (2/3)D$ (MW)", fontsize=6.6)
     upper.text(
         0.98,
@@ -1346,6 +1355,8 @@ def fig4(data_dir: Path, fig_dir: Path) -> list[Path]:
         fontsize=6.5,
         color=SLATE_DARK,
     )
+    lower.set_ylim(-1.0, 19.0)
+    lower.set_yticks([0, 8, 16])
     lower.set_ylabel("Heat saved\n(MMBtu/h)", fontsize=6.8)
     lower.set_xlabel("Facility output (MW)", fontsize=7)
     return save_figure(fig, fig_dir / "fig4_dualblock_multipath_crossover")
@@ -1407,7 +1418,7 @@ def fig5(data_dir: Path, fig_dir: Path) -> list[Path]:
     positions = np.arange(len(models))
     modes = [
         ("zero_shot", -0.22, tint(SLATE, 0.35), SLATE, "2025 zero-shot"),
-        ("january_30_day", 0.00, ROSE_BLUSH, ROSE, "2025 Jan. 30-d"),
+        ("january_30_day", 0.00, FJORD_ICE, FJORD_MID, "2025 Jan. 30-d"),
         ("rolling_30_day", 0.22, FJORD, FJORD_DEEP, "2025 rolling"),
     ]
     for axis, outcome in [(ax_a1, "hour_rmse_co2_metric_ton"), (ax_a2, "hour_rmse_nox_lb")]:
@@ -1491,8 +1502,8 @@ def fig5(data_dir: Path, fig_dir: Path) -> list[Path]:
     for spine in ax_b.spines.values():
         spine.set_color(SLATE)
         spine.set_linewidth(0.55)
-    scale = fig.add_axes([0.588, 0.666, 0.218, 0.007])
-    colorbar = fig.colorbar(image, cax=scale, orientation="horizontal")
+    scale = fig.add_axes([0.203 + (0.640 - 0.218) / 2, 0.666, 0.218, 0.007])
+    colorbar = fig.colorbar(image, cax=scale, orientation="horizontal", extend="both")
     colorbar.outline.set_linewidth(0.4)
     colorbar.ax.tick_params(labelsize=5.5, length=1.8, pad=1)
     scale.set_title("RMSE change (%, blue = better)", fontsize=6.2, pad=2, color=SLATE)
@@ -1575,7 +1586,13 @@ def fig5(data_dir: Path, fig_dir: Path) -> list[Path]:
         label="Seen (62)",
     )
     ax_d1.barh(
-        yd + 0.00, v_u25, height=0.20, facecolor=ROSE_BLUSH, edgecolor=ROSE, lw=0.45, label="2025 unseen (9)"
+        yd + 0.00,
+        v_u25,
+        height=0.20,
+        facecolor=FJORD_ICE,
+        edgecolor=FJORD_MID,
+        lw=0.45,
+        label="2025 unseen (9)",
     )
     ax_d1.barh(
         yd + 0.25, v_u26, height=0.20, facecolor=FJORD, edgecolor=FJORD_DEEP, lw=0.45, label="2026 unseen (6)"
@@ -1583,7 +1600,7 @@ def fig5(data_dir: Path, fig_dir: Path) -> list[Path]:
     for container in ax_d1.containers:
         for lbl in ax_d1.bar_label(container, fmt="%.2f", padding=3.0, fontsize=5.7, color=CHARCOAL):
             lbl.set_path_effects([pe.withStroke(linewidth=1.5, foreground=WHITE)])
-    ax_d1.set_yticks(yd, names, fontsize=6.4)
+    ax_d1.set_yticks(yd, names, fontsize=6.4, fontweight="bold")
     ax_d1.set_ylim(-0.55, len(models) - 0.45)
     ax_d1.set_xlim(0, max(max(v_seen), max(v_u25), max(v_u26)) * 1.26)
     ax_d1.set_xlabel(r"$\mathrm{NO_x}$ regret (lb)", fontsize=6.4)
@@ -1722,8 +1739,8 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
         4.0, 34.0, r"\$15k–\$40k", ha="center", va="top", fontsize=6.1, fontweight="bold", color=OCHRE_DEEP
     )
     ax_a1.set_xticks(xp, ["2.5k", "5k", "10k", "15k", "25k", "40k", "Min"], fontsize=6.3)
-    ax_a1.set_xlabel("Shadow price (USD/short ton)", fontsize=5.75)
-    ax_a1.set_ylabel(r"$\Delta\mathrm{NO_x}$ vs Fuel ($10^3$ lb)", fontsize=6.0)
+    ax_a1.set_xlabel("Shadow price (USD/short ton)", fontsize=6.5)
+    ax_a1.set_ylabel(r"$\Delta\mathrm{NO_x}$ vs Fuel ($10^3$ lb)", fontsize=6.5)
     ax_a1.legend(
         frameon=True, facecolor=WHITE, framealpha=0.92, edgecolor="none", fontsize=6.0, loc="lower left"
     )
@@ -1784,8 +1801,8 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
             zorder=6,
         )
 
-    ax_a2.set_xlabel(r"$\Delta\mathrm{CO_2}$ ($10^3$ t)", fontsize=6.0)
-    ax_a2.set_ylabel(r"Nonattain. $\Delta\mathrm{NO_x}$ ($10^3$ lb)", fontsize=5.9)
+    ax_a2.set_xlabel(r"$\Delta\mathrm{CO_2}$ ($10^3$ t)", fontsize=6.5)
+    ax_a2.set_ylabel(r"Nonattain. $\Delta\mathrm{NO_x}$ ($10^3$ lb)", fontsize=6.5)
     ax_a2.legend(
         frameon=True, facecolor=WHITE, framealpha=0.90, edgecolor="none", fontsize=6.0, loc="lower left"
     )
@@ -1969,19 +1986,30 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
     levels = [10, 12, 15, 18, 20]
     field = ax_c.contourf(gt_cost, st_cost, active_share, levels=np.linspace(6, 21, 61), cmap=CMAP_FJORD)
     contours = ax_c.contour(gt_cost, st_cost, active_share, levels=levels, colors=CHARCOAL, linewidths=0.65)
-    anchors = [(10, 6), (6, 9), (5, 18), (1.7, 33), (0.35, 43.0)]
-    for text in ax_c.clabel(contours, fmt="%.0f%%", fontsize=6, inline=False, manual=anchors):
+    anchors = [(10, 6), (6, 9), (5, 18), (1.7, 33)]
+    for text in ax_c.clabel(
+        contours, levels=[10, 12, 15, 18], fmt="%.0f%%", fontsize=6.0, inline=True, inline_spacing=2.5, manual=anchors
+    ):
         text.set_rotation(0)
         lbl_txt = text.get_text()
-        if lbl_txt in ("15%", "18%", "20%"):
+        if lbl_txt in ("15%", "18%"):
             text.set_color(WHITE)
             text.set_fontweight("bold")
-            if lbl_txt == "20%":
-                text.set_x(1.05)
             text.set_path_effects([pe.withStroke(linewidth=1.3, foreground=FJORD_DEEP)])
         else:
             text.set_color(CHARCOAL)
             text.set_path_effects([pe.withStroke(linewidth=1.4, foreground=FJORD_TINT)])
+    ax_c.text(
+        0.48,
+        45.5,
+        "20%",
+        ha="left",
+        va="center",
+        fontsize=6.0,
+        fontweight="bold",
+        color=WHITE,
+        path_effects=[pe.withStroke(linewidth=1.3, foreground=FJORD_DEEP)],
+    )
     ax_c.scatter(0, 0, s=27, marker="D", color=OCHRE, edgecolor=CHARCOAL, lw=0.6, zorder=6, clip_on=False)
     ax_c.annotate(
         f"Baseline {wear_grid.loc[0, 0]:.1f}%",
@@ -2126,8 +2154,8 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
             color=FJORD_DEEP if p < 0.05 else SLATE_DARK,
         )
 
-    xmin_d = min(min(all_gains) * 1.15, -850.0) if all_gains else -850.0
-    xmax_d = max(max(all_gains) * 1.35, 2600.0) if all_gains else 2600.0
+    xmin_d = min(min(all_gains) * 1.15, -700.0) if all_gains else -700.0
+    xmax_d = max(max(all_gains) * 1.25, 1100.0) if all_gains else 1100.0
     ax_d.set_yticks([lane[3] for lane in lanes], [lane[5] for lane in lanes], fontsize=5.7)
     ax_d.set_xlim(xmin_d, xmax_d)
     ax_d.set_xticks([-600, -100, 0, 100, 600], ["−600", "−100", "0", "100", "600"], fontsize=6.1)

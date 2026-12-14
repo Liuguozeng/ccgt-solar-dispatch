@@ -18,8 +18,8 @@ jobs:
       - name: Smoke-test figure rendering
         run: >-
           python -W error::UserWarning -c "from pathlib import Path; import matplotlib; matplotlib.use('Agg');
-          from ccgt_dispatch.figures.main_figures import fig4, fig6;
+          from ccgt_dispatch.figures.main_figures import fig1, fig4, fig6;
           from ccgt_dispatch.figures.supp_figures import figS3, figS4, figS6;
           out = Path('${{ runner.temp }}/ci_figs');
-          paths = [p for fn in (fig4, fig6, figS3, figS4, figS6) for p in fn(Path('data'), out)];
-          assert len(paths) == 15 and all(p.is_file() for p in paths)"
+          paths = [p for fn in (fig1, fig4, fig6, figS3, figS4, figS6) for p in fn(Path('data'), out)];
+          assert len(paths) == 18 and all(p.is_file() for p in paths)"

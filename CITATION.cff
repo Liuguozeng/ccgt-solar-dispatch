@@ -4,7 +4,7 @@ message: Please cite this software when reusing the code or derived evidence.
 type: software
 license: MIT
 abstract: >-
-  Python software and derived US power-plant data for reproducing twelve tables
+  Python software and derived U.S. power-plant data for reproducing twelve tables
   and twelve data figures on solar load troughs, gas-turbine restarts, afternoon
   emissions and the role of steam-header configuration in dispatch.
 keywords:
@@ -16,7 +16,7 @@ keywords:
   - power system dispatch
 title: Solar Load Troughs Align Gas-Turbine Restarts with Afternoon Ozone Windows and Create a Steam-Header Dispatch Divide
 version: 1.0.0
-date-released: '2026-12-13'
+date-released: '2026-12-14'
 url: https://github.com/Liuguozeng/ccgt-solar-dispatch
 repository-code: https://github.com/Liuguozeng/ccgt-solar-dispatch
 authors:

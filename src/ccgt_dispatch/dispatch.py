@@ -21,9 +21,12 @@ def discrete_gcm_envelope(u_grid, y_values):
 
 
 def net_replacement_energy(delta_g_gross, gamma_aux=0.9711282768):
-    """Convert a signed gross generation difference to net MWh on the same basis.
+    """Scale a signed gross generation difference to net MWh on the same basis.
 
-    Default gamma_aux is the fleetwide EIA-923/CEMS net-to-gross auxiliary ratio.
+    Passing a positive generation shortfall (-delta_g_gross > 0) returns
+    positive grid replacement energy; passing a signed delta_g_gross preserves
+    its sign. Default gamma_aux is the fleetwide EIA-923/CEMS net-to-gross
+    auxiliary ratio.
     """
     return np.asarray(delta_g_gross, float) * gamma_aux
 

@@ -1950,11 +1950,11 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
     feasibility = internal.windows / internal.eligible_windows
     ratio = feasibility.at["dual_block"] / feasibility.at["single_block"]
     shift = shares.at["dual_block"] / shares.at["single_block"]
-    ax_b_in.set_title(r"Zero-import parity (Min-$\mathbf{NO_x}$)", fontsize=6.8, weight="bold", pad=16)
+    ax_b_in.set_title(r"Zero-import multi-path (Min-$\mathbf{NO_x}$)", fontsize=6.55, weight="bold", pad=16)
     ax_b_in.text(
         0.5,
         1.03,
-        f"{ratio:.1f}× feasibility · {shift:.2f}× shift",
+        f"{ratio:.1f}× ≥2 paths · {shift:.2f}× shift",
         transform=ax_b_in.transAxes,
         fontsize=6.25,
         va="bottom",
@@ -2024,7 +2024,7 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
     cb_w = fig.colorbar(field, ax=ax_c, ticks=levels, pad=0.025, fraction=0.048)
     cb_w.outline.set_linewidth(0.45)
     cb_w.ax.tick_params(labelsize=5.6)
-    cb_w.set_label("Active dual windows (%)", fontsize=6.0)
+    cb_w.set_label("Wear-active dual windows (%)", fontsize=6.0)
     ax_c.set_xlabel(r"GT start-wear cost ($\mathrm{USD\,10^3}$/GT start)", fontsize=6.5)
     ax_c.set_ylabel(r"ST start-wear cost ($\mathrm{USD\,10^3}$/ST start)", fontsize=6.5)
 

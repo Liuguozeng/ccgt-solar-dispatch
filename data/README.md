@@ -12,7 +12,7 @@ Time-of-day comparisons use local standard time (LST). The primary afternoon win
 | `fig1_all_us_ozone_counties.csv` | County FIPS identifiers, ozone designations, classification and partial-county flags |
 | `geo/cb_2023_us_county_20m.zip` | County boundary polygons in geographic coordinates (degrees) |
 | `geo/cb_2023_us_state_20m.zip` | State boundary polygons in geographic coordinates (degrees) |
-| `fig1_spatial_blocks_ozone.csv` | Block locations in degrees, topology, cycling counts and afternoon restart shares |
+| `fig1_spatial_blocks_ozone.csv` | Block coordinates in degrees, topology, historical spatial-layer cycling counts (33,166 entries, 53,527 ignitions) and afternoon restart shares |
 | `fig1_representative_duck_trace.csv` | Hourly plant trace aligned to a solar trough, with demand and solar power (MW), generation (MWh), fuel and emissions |
 | `fig1_unit_barcode_trace.csv` | Individual turbine operating states, ignition flags, generation, heat input and NOₓ along the example trace |
 | `fig1_solar_regime_migration.parquet` | Entries, restart timing, censoring, risks and hourly rates per active plant-day by solar regime |
@@ -26,7 +26,7 @@ Time-of-day comparisons use local standard time (LST). The primary afternoon win
 | `fig2_duct_hinge_envelopes.csv` | Steady-model curves indexed by load fraction, turbine commitment and duct firing, with hourly fuel and emissions rates |
 | `fig2_partload_holding_penalty.csv` | Hours and median heat, CO₂ and NOₓ rates per MWh by output bin |
 | `fig2_steady_bin_density.csv` | Operating hours and MWh in each load-fraction and heat-rate bin |
-| `fig3_cooling_memory_curves.csv` | Five-fold cross-validation profiles over fast and slow cooling constants (h) and heat prediction error (MMBtu), archived in support of the fixed 8 h and 36 h time constants (Note S4) |
+| `fig3_cooling_memory_curves.csv` | Five-fold cross-validation profiles for isolated one-step startup cooling over 0.75–19.7 h fast and 2.2–158 h slow grids (Note S4; separate 24-h trajectory CV selects 8 h and 36 h) |
 | `fig3_empirical_cooling_fe.csv` | Within-block restart contrasts by cooling duration, including excess heat (MMBtu), CO₂ (t) and NOₓ (lb) |
 | `fig3_matched_episode_anatomy.csv` | Hourly shutdown and keep-running trajectories for the illustrated matched episodes |
 | `fig3_matched_pairs_all.csv` | Pair-level generation difference (MWh), duration (h), load adjustment and fuel and emissions contrasts |

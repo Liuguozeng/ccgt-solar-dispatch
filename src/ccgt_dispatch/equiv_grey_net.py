@@ -83,15 +83,21 @@ def project_monotone_convex_steady(beta_raw, gram, knots, u_grid):
 
     There are four inequalities. Each active face reduces to an unconstrained
     quadratic solve. Because active hinges have nonnegative curvature, checking
-    the unfired derivative at u_grid[0] suffices for monotonicity on the grid.
+    the unfired derivative at min(u_grid) suffices for monotonicity on the grid.
     """
     b, g, knots, u = (np.asarray(x, float) for x in (beta_raw, gram, knots, u_grid))
-    if b.shape != (5,) or g.shape != (5, 5) or knots.shape != (3,) or len(u) < 2:
-        raise ValueError("Need 5 coefficients, a 5x5 Gram matrix, 3 knots and >=2 grid points")
+    if (
+        b.shape != (5,)
+        or g.shape != (5, 5)
+        or knots.shape != (3,)
+        or len(u) < 2
+        or not (np.all(np.isfinite(b)) and np.all(np.isfinite(g)) and np.all(np.isfinite(knots)) and np.all(np.isfinite(u)))
+    ):
+        raise ValueError("Need finite 5 coefficients, 5x5 Gram matrix, 3 knots and >=2 grid points")
     if not np.allclose(g, g.T, rtol=1e-13, atol=1e-14):
         raise ValueError("Gram matrix must be symmetric")
     np.linalg.cholesky(g)
-    slope = np.r_[0.0, 1.0, expit((u[0] - knots[:2]) / 0.025), 0.0]
+    slope = np.r_[0.0, 1.0, expit((u.min() - knots[:2]) / 0.025), 0.0]
     margin = 1e-8
     if np.all(b[2:] >= 0) and slope @ b >= margin:
         return b.copy()
@@ -142,8 +148,10 @@ class EquivGreyBlockModel:
         k, n, u, duct = np.broadcast_arrays(k, n_ct, u, duct_fired)
         if k.ndim == 0 or k.shape[-1] != 2:
             raise ValueError("Twin block arrays must have length 2 on the last axis")
-        sibling = sibling_state_representation(k[..., ::-1], n[..., ::-1], u[..., ::-1])
-        return (k > 0) * self.predict_steady(u, duct, sibling)
+        online = k > 0
+        u_clean = np.where(online, np.asarray(u, float), 0.0)
+        sibling = sibling_state_representation(k[..., ::-1], n[..., ::-1], u_clean[..., ::-1])
+        return np.where(online, self.predict_steady(u_clean, duct, sibling), 0.0)
 
 
 def twin_swap_check(model, k, n_ct, u, duct_fired=False):

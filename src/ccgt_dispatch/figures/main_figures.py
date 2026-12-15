@@ -1053,7 +1053,8 @@ def _header_trains(ax):
         ax.plot([80, 91, 91], [lvl, lvl, yb], color=MIST, lw=1.0, zorder=2)
     ax.plot([91, 107], [yb, yb], color=MIST, lw=1.0, zorder=2)
     st_wedge(yb, WHITE, MIST, SLATE, lw=0.8)
-    ax.text(136, yb, "B · Warm standby", va="center", fontsize=6.7, color=SLATE_DARK)
+    ax.text(136, yb + 4.3, "B · 0+0", va="center", fontsize=6.9, weight="bold", color=SLATE_DARK)
+    ax.text(136, yb - 4.7, "Warm standby", va="center", fontsize=6.3, color=SLATE_DARK)
 
     ax.annotate(
         "",
@@ -1062,7 +1063,8 @@ def _header_trains(ax):
         arrowprops=dict(arrowstyle="-|>", color=OCHRE_DEEP, ls=dotted, lw=1.0, mutation_scale=7.5, shrinkA=0, shrinkB=0),
         zorder=5,
     )
-    ax.text(105, 99.5, "Aux. steam", va="center", fontsize=6.4, color=OCHRE_DEEP)
+    ax.text(105, 102.5, "Aux. steam", va="center", fontsize=6.3, color=OCHRE_DEEP)
+    ax.text(105, 95.0, "(inferred)", va="center", fontsize=5.6, color=SLATE)
 
     ax.text(2, 45.5, "Single header 2×1", va="center", fontsize=7.5, weight="bold", color=ROSE_DEEP)
     ys = 21.0
@@ -1078,7 +1080,6 @@ def _header_trains(ax):
 
 def _equivgrey_flow(ax):
     """Draw the S2 equivariance operator, physical and residual tracks, and output readout."""
-    dashed = (0, (3.0, 2.0))
 
     def arrow(start, end, color=SLATE, lw=0.8, size=6.0, style="-|>"):
         ax.annotate(
@@ -1091,53 +1092,48 @@ def _equivgrey_flow(ax):
 
     ax.plot([200, 200], [14, 148], color=RULE, lw=0.65, zorder=1)
 
-    ax.text(229, 88.5, "State", fontsize=7.0, weight="bold", color=FJORD_DEEP, ha="center", va="center")
-    ax.text(229, 66.0, r"$(k,\,G,\,\tau_{\mathrm{off}})$", fontsize=6.7, color=SLATE_DARK, ha="center", va="center")
-    arrow((210, 77), (250, 77), color=FJORD_DEEP, lw=0.95, size=6.6)
+    ax.text(228, 89.5, "State", fontsize=7.0, weight="bold", color=FJORD_DEEP, ha="center", va="center")
+    ax.text(228, 64.5, r"$(k,\,G,\,\tau_{\mathrm{off}})$", fontsize=6.6, color=SLATE_DARK, ha="center", va="center")
+    arrow((209, 77), (248, 77), color=FJORD_DEEP, lw=0.95, size=6.6)
 
-    # S2 twin-block equivariance operator inside a single hairline frame
-    ax.add_patch(Rectangle((250, 44), 54, 66, fc=SURFACE, ec=MIST, lw=0.75, zorder=1))
-    ax.add_patch(Rectangle((256, 89), 42, 15, fc=WHITE, ec=FJORD_DEEP, lw=0.85, zorder=2))
-    ax.text(277, 96.5, "Block A", fontsize=6.7, weight="bold", color=FJORD_DEEP, ha="center", va="center", zorder=3)
-    ax.add_patch(Rectangle((256, 50), 42, 15, fc=WHITE, ec=SLATE, lw=0.80, ls=dashed, zorder=2))
-    ax.text(277, 57.5, "Block B", fontsize=6.7, color=SLATE_DARK, ha="center", va="center", zorder=3)
-    arrow((270, 67.5), (270, 86.5), color=FJORD_DEEP, lw=0.85, size=5.5, style="<->")
-    ax.text(284, 77, r"$S_2$", fontsize=7.5, color=FJORD_DEEP, ha="center", va="center", zorder=3)
+    ax.add_patch(Rectangle((248, 43), 54, 68, fc=SURFACE, ec=MIST, lw=0.75, zorder=1))
+    ax.add_patch(Rectangle((254, 88), 42, 16, fc=WHITE, ec=FJORD_DEEP, lw=0.85, zorder=2))
+    ax.text(275, 96.0, "Block A", fontsize=6.7, weight="bold", color=FJORD_DEEP, ha="center", va="center", zorder=3)
+    ax.add_patch(Rectangle((254, 50), 42, 16, fc=WHITE, ec=FJORD_DEEP, lw=0.85, zorder=2))
+    ax.text(275, 58.0, "Block B", fontsize=6.7, weight="bold", color=FJORD_DEEP, ha="center", va="center", zorder=3)
+    arrow((267, 68.5), (267, 85.5), color=FJORD_DEEP, lw=0.85, size=5.5, style="<->")
+    ax.text(282, 77, r"$\mathcal{S}_2$", fontsize=7.8, color=FJORD_DEEP, ha="center", va="center", zorder=3)
 
-    # Parallel fork to physical backbone and orthogonal residual
-    ax.plot([304, 314], [77, 77], color=FJORD_DEEP, lw=0.9, zorder=2)
-    ax.plot([314, 314], [41, 113], color=SLATE, lw=0.8, zorder=2)
-    arrow((314, 113), (326, 113), color=FJORD_DEEP, lw=0.85, size=5.8)
-    arrow((314, 41), (326, 41), color=OCHRE_DEEP, lw=0.85, size=5.8)
+    ax.plot([302, 313], [77, 77], color=FJORD_DEEP, lw=0.9, zorder=2)
+    ax.plot([313, 313], [41, 113], color=SLATE, lw=0.8, zorder=2)
+    arrow((313, 113), (325, 113), color=FJORD_DEEP, lw=0.85, size=5.8)
+    arrow((313, 41), (325, 41), color=OCHRE_DEEP, lw=0.85, size=5.8)
 
-    # Closed hairline engineering box: physical backbone
-    ax.add_patch(Rectangle((326, 89), 126, 48, fc=WHITE, ec=FJORD_DEEP, lw=0.80, zorder=2))
-    ax.text(334, 125.5, "Physical backbone", fontsize=7.4, weight="bold", color=FJORD_DEEP, ha="left", va="center")
-    ax.text(334, 112.5, r"Convex heat/$\mathrm{CO_2}$ · 95% hinge", fontsize=6.4, color=CHARCOAL, ha="left", va="center")
-    ax.text(334, 99.5, r"Dual thermal memory · $\tau = 8,\,36\;\mathrm{h}$", fontsize=6.3, color=SLATE_DARK, ha="left", va="center")
+    ax.add_patch(Rectangle((325, 88), 120, 50, fc=tint(FJORD_TINT, 0.45), ec=FJORD_DEEP, lw=0.85, zorder=2))
+    ax.text(333, 126.5, "Physical backbone", fontsize=7.3, weight="bold", color=FJORD_DEEP, ha="left", va="center")
+    ax.text(333, 113.0, r"Convex heat/$\mathrm{CO_2}$ · 95% duct hinge", fontsize=6.2, color=CHARCOAL, ha="left", va="center")
+    ax.text(333, 99.5, r"Dual memory · $\tau = 8,\,36\;\mathrm{h}$", fontsize=6.2, color=SLATE_DARK, ha="left", va="center")
 
-    # Closed hairline engineering box: orthogonal residual
-    ax.add_patch(Rectangle((326, 17), 126, 48, fc=WHITE, ec=OCHRE_DEEP, lw=0.80, zorder=2))
-    ax.text(334, 53.5, "Orthogonal residual", fontsize=7.4, weight="bold", color=OCHRE_DEEP, ha="left", va="center")
-    ax.text(334, 40.5, "Weighted-QR projection", fontsize=6.5, color=CHARCOAL, ha="left", va="center")
-    ax.text(334, 26.5, r"$J_{\mathrm{phys}}^{\top}\,W\,Z_{\perp} = 0$", fontsize=8.0, color=CHARCOAL, ha="left", va="center")
+    ax.add_patch(Rectangle((325, 16), 120, 50, fc=tint(OCHRE_TINT, 0.50), ec=OCHRE_DEEP, lw=0.85, zorder=2))
+    ax.text(333, 54.5, "Orthogonal residual", fontsize=7.3, weight="bold", color=OCHRE_DEEP, ha="left", va="center")
+    ax.text(333, 41.0, "Weighted-QR projection", fontsize=6.3, color=CHARCOAL, ha="left", va="center")
+    ax.text(333, 26.5, r"$J_{\mathrm{phys}}^{\top}\,W\,Z_{\perp} = 0$", fontsize=7.8, color=CHARCOAL, ha="left", va="center")
 
-    # Flush box-edge wires to summation node and output readout
-    ax.plot([452, 468], [113, 113], color=SLATE, lw=0.8, zorder=2)
-    arrow((468, 113), (468, 83.5), color=SLATE, lw=0.8, size=5.4)
-    ax.plot([452, 468], [41, 41], color=SLATE, lw=0.8, zorder=2)
-    arrow((468, 41), (468, 70.5), color=SLATE, lw=0.8, size=5.4)
-    ax.add_patch(Circle((468, 77), 6.5, fc=WHITE, ec=FJORD_DEEP, lw=0.95, zorder=3))
-    ax.plot(468, 77, "+", ms=6.6, mew=1.1, color=FJORD_DEEP, zorder=4)
-    arrow((474.5, 77), (488, 77), color=FJORD_DEEP, lw=0.95, size=6.2)
+    ax.plot([445, 463], [113, 113], color=SLATE, lw=0.8, zorder=2)
+    arrow((463, 113), (463, 83.5), color=SLATE, lw=0.8, size=5.4)
+    ax.plot([445, 463], [41, 41], color=SLATE, lw=0.8, zorder=2)
+    arrow((463, 41), (463, 70.5), color=SLATE, lw=0.8, size=5.4)
+    ax.add_patch(Circle((463, 77), 6.5, fc=WHITE, ec=FJORD_DEEP, lw=0.95, zorder=3))
+    ax.plot(463, 77, "+", ms=6.6, mew=1.1, color=FJORD_DEEP, zorder=4)
+    arrow((469.5, 77), (482, 77), color=FJORD_DEEP, lw=0.95, size=6.2)
 
-    # Closed hairline output box and clean downstream optimizer arrow
-    ax.add_patch(Rectangle((488, 56), 76, 42, fc=WHITE, ec=FJORD_DEEP, lw=0.85, zorder=2))
-    ax.text(526, 85.0, "Smooth rates", fontsize=7.3, weight="bold", color=FJORD_DEEP, ha="center", va="center")
-    ax.text(526, 69.5, r"Heat, $\mathrm{CO_2}$ & $\mathrm{NO_x}$", fontsize=6.7, color=CHARCOAL, ha="center", va="center")
-    arrow((526, 56), (526, 42), color=SLATE, lw=0.8, size=5.6)
-    ax.text(526, 33.5, "Epigraph MILP", fontsize=6.6, weight="bold", color=SLATE_DARK, ha="center", va="center")
-    ax.text(526, 22.5, r"$\mathrm{NO_x}$ GCM · 24-h replay", fontsize=6.1, color=SLATE_DARK, style="italic", ha="center", va="center")
+    ax.add_patch(Rectangle((482, 60), 82, 34, fc=WHITE, ec=FJORD_DEEP, lw=0.85, zorder=2))
+    ax.text(523, 83.5, "Smooth rates", fontsize=7.2, weight="bold", color=FJORD_DEEP, ha="center", va="center")
+    ax.text(523, 70.0, r"Heat, $\mathrm{CO_2}$ & $\mathrm{NO_x}$", fontsize=6.5, color=CHARCOAL, ha="center", va="center")
+    arrow((523, 60), (523, 48), color=SLATE, lw=0.8, size=5.6)
+    ax.add_patch(Rectangle((482, 16), 82, 32, fc=SURFACE, ec=SLATE_DARK, lw=0.80, zorder=2))
+    ax.text(523, 38.0, "Epigraph MILP", fontsize=6.8, weight="bold", color=CHARCOAL, ha="center", va="center")
+    ax.text(523, 25.5, r"$\mathrm{NO_x}$ GCM · 24-h replay", fontsize=6.0, color=SLATE_DARK, style="italic", ha="center", va="center")
 
 
 def _architecture_panel(fig):
@@ -1271,28 +1267,40 @@ def fig4(data_dir: Path, fig_dir: Path) -> list[Path]:
         & commitments.duration_h.eq(7)
         & commitments.reserve_boundary.eq("self_reserve")
         & commitments.demand_profile.eq("deeper_feasible_hold")
-        & commitments.policy.eq("Fuel-Min")
-    ].set_index("action")
-    delta = case[["heat_mmbtu", "afternoon_nox_lb"]].subtract(
-        case.loc["Hold 2+1", ["heat_mmbtu", "afternoon_nox_lb"]]
-    )
-    price = np.linspace(0, 40)
-    for mode, color, line in [("Via 1+1", ROSE, "--"), ("Via 2+0", FJORD_DEEP, "-")]:
-        cost = shadow_price_objective(
-            delta.at[mode, "heat_mmbtu"], delta.at[mode, "afternoon_nox_lb"], price * 1000.0
+        & commitments.model.eq("EquivGrey-Net")
+        & commitments.shadow_price_usd_per_short_ton.notna()
+        & np.isfinite(commitments.shadow_price_usd_per_short_ton)
+    ].copy()
+    case["obj_kusd"] = (
+        shadow_price_objective(
+            case.heat_mmbtu, case.afternoon_nox_lb, case.shadow_price_usd_per_short_ton
         )
-        ax.plot(price, cost / 1000, color=color, ls=line, label=mode)
-    spread = delta.loc["Via 2+0"] - delta.loc["Via 1+1"]
-    switch = -9 * spread.heat_mmbtu / spread.afternoon_nox_lb
-    ax.axvline(switch, ls=":", color=OCHRE_DEEP, lw=0.8)
-    ax.text(
-        switch + 1.0, 0.05, f"{switch:.1f}k", transform=ax.get_xaxis_transform(), color=OCHRE_DEEP, fontsize=7
+        / 1000.0
     )
-    ax.set_xlim(0, 40)
+    piv = case.pivot(index="shadow_price_usd_per_short_ton", columns="action", values="obj_kusd").sort_index()
+    prices_k = piv.index.to_numpy(dtype=float) / 1000.0
+    rel = piv.subtract(piv["Hold 2+1"], axis=0)
+    for mode, color, line, marker, lw in [
+        ("Via 1+1", ROSE, "--", "o", 1.55),
+        ("Via 2+0", FJORD_DEEP, "-", "s", 1.65),
+        ("Via 0+2", SLATE, ":", "^", 1.15),
+    ]:
+        ax.plot(prices_k, rel[mode], color=color, ls=line, lw=lw, marker=marker, ms=2.8, label=mode)
+    diff = (rel["Via 2+0"] - rel["Via 1+1"]).to_numpy()
+    idx = int(np.where(np.diff(np.signbit(diff)))[0][0])
+    switch = float(
+        prices_k[idx]
+        + (prices_k[idx + 1] - prices_k[idx]) * diff[idx] / (diff[idx] - diff[idx + 1])
+    )
+    ax.axvline(switch, ls=":", color=OCHRE_DEEP, lw=0.85)
+    ax.text(
+        switch + 1.0, 0.06, f"{switch:.1f}k", transform=ax.get_xaxis_transform(), color=OCHRE_DEEP, fontsize=7
+    )
+    ax.set_xlim(-0.8, 41.0)
     ax.set_xlabel(r"$\mathrm{NO_x}$ shadow price (thousand USD/short ton)", fontsize=7)
-    ax.set_ylabel("Cost vs hold (thousand USD)", fontsize=7)
+    ax.set_ylabel("Cost vs Hold 2+1 (thousand USD)", fontsize=6.7)
     ax.set_title("7 h self-reserve trough · dual 2+1 · lower = cheaper than hold", fontsize=6.6, pad=6)
-    ax.legend(loc="upper left", frameon=False, fontsize=6.6)
+    ax.legend(loc="upper left", frameon=False, fontsize=6.5, handlelength=1.8)
 
     panel_header(fig, 0.52, 0.273, "d", "Asymmetric block loading")
     upper = fig.add_axes([0.592, 0.155, 0.355, 0.078])

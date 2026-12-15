@@ -12,6 +12,8 @@ from scipy.special import expit, logit
 def classify_six_action_trajectory(k_series, k_open, dual_header, hours_consolidated, hours_split):
     """Classify a measured trajectory in the precedence order of Note S7.3."""
     k = np.asarray(k_series, float)
+    if k.size == 0 or not np.all(np.isfinite(k)):
+        return -1
     minimum = k.min()
     if minimum == 0:
         return 4
@@ -153,6 +155,10 @@ def kish_studentized_permutation_test(
     gains = np.asarray(gains, float)
     counts = np.asarray(counts, int)
     dual = np.asarray(is_dual, bool)
+    if not (np.all(np.isfinite(gains)) and np.all(counts > 0)) or len(counts) != len(dual):
+        raise ValueError("Gains must be finite and counts must be positive and aligned with is_dual")
+    if pooled_icc is not None and not (np.isfinite(pooled_icc) and 0.0 <= pooled_icc < 1.0):
+        raise ValueError("Supplied pooled_icc must be finite and lie in [0, 1)")
     if min(dual.sum(), (~dual).sum()) < 2 or n_perm < 19:
         raise ValueError("Studentization needs at least two owners per arm and 19 draws")
     means, rho = _anova(gains, counts, rho_floor, pooled_icc)
@@ -186,9 +192,13 @@ def equal_owner_permutation_test(gains, is_dual, n_perm, seed):
     """Two-sided randomization test with fixed topology counts and a sampled null."""
     g = np.asarray(gains, np.longdouble)
     dual = np.asarray(is_dual, bool)
+    if g.ndim != 1 or dual.shape != g.shape or not np.all(np.isfinite(g)):
+        raise ValueError("Gains and is_dual must be aligned 1D arrays with finite gains")
+    k = int(dual.sum())
+    if k == 0 or k == len(g) or n_perm < 1:
+        raise ValueError("Permutation test needs both arms nonempty and at least one draw")
     g = g - g.mean()
     delta = g[dual].mean() - g[~dual].mean()
-    k = int(dual.sum())
     tolerance = (8 + k) * np.finfo(g.dtype).eps * max(np.abs(g).max(), abs(delta))
     total = g.sum()
     extreme = 0
@@ -203,9 +213,13 @@ def exact_enumerated_permutation_test(gains, is_dual):
     """Two-sided equal-owner mean contrast over all fixed-size label assignments."""
     g = np.asarray(gains, np.longdouble)
     dual = np.asarray(is_dual, bool)
+    if g.ndim != 1 or dual.shape != g.shape or not np.all(np.isfinite(g)):
+        raise ValueError("Gains and is_dual must be aligned 1D arrays with finite gains")
+    k = int(min(dual.sum(), (~dual).sum()))
+    if k == 0:
+        raise ValueError("Exact enumeration needs at least one owner in each arm")
     d = g[dual].mean() - g[~dual].mean()
     g = g - g.mean()
-    k = min(dual.sum(), (~dual).sum())
     assignments = comb(len(g), k)
     tolerance = (8 + k) * np.finfo(g.dtype).eps * max(np.abs(g).max(), abs(d))
     total = g.sum()

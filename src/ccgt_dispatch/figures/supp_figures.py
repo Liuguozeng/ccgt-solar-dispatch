@@ -184,7 +184,7 @@ def figS1(data_dir: Path, fig_dir: Path) -> list[Path]:
         label="Selected knot",
     )
     ax_g1.set_xlabel("Unfired interior knot (% capacity)", fontsize=6.4)
-    ax_g1.set_ylabel(r"CV Heat MSE ($\times 10^{-3}$/MW)", fontsize=6.2)
+    ax_g1.set_ylabel(r"CV Heat MSE ($\times 10^{-3}\;(\mathrm{MMBtu/h/MW})^2$)", fontsize=5.8)
     handles, labels = ax_g1.get_legend_handles_labels()
     fig.legend(
         handles, labels, frameon=False, loc="center", bbox_to_anchor=(0.522, 0.263), ncol=4, fontsize=6.4
@@ -212,7 +212,7 @@ def figS1(data_dir: Path, fig_dir: Path) -> list[Path]:
             [95.0], [float(yu_m[i95[0]])], s=34, facecolor=OCHRE, edgecolor=CHARCOAL, lw=0.7, zorder=5
         )
     ax_g2.set_xlabel("Supplemental-firing anchor $u_{\\mathrm{duct}}$ (%)", fontsize=6.4)
-    ax_g2.set_ylabel(r"CV Heat MSE ($\times 10^{-3}$/MW)", fontsize=6.2)
+    ax_g2.set_ylabel(r"CV Heat MSE ($\times 10^{-3}\;(\mathrm{MMBtu/h/MW})^2$)", fontsize=5.8)
 
     return save_figure(fig, fig_dir / "figS1_duct_hinge_six_blocks")
 
@@ -781,8 +781,12 @@ def figS5(data_dir: Path, fig_dir: Path) -> list[Path]:
         )
         c_v = sr["co2_t_per_mwh"].dropna().to_numpy()
         n_v = sr["nox_lb_per_mwh"].dropna().to_numpy()
-        draw_halfeye_horizontal(ax_b1, c_v, y_base=float(ri), height=0.55, color=col_r)
-        draw_halfeye_horizontal(ax_b2, n_v, y_base=float(ri), height=0.55, color=col_r)
+        draw_halfeye_horizontal(
+            ax_b1, c_v, y_base=float(ri), height=0.55, color=col_r, clip_lower=0.0 if c_v.min() >= 0.0 else None
+        )
+        draw_halfeye_horizontal(
+            ax_b2, n_v, y_base=float(ri), height=0.55, color=col_r, clip_lower=0.0 if n_v.min() >= 0.0 else None
+        )
 
     ax_b1.set_yticks(np.arange(len(b_rows)) + 0.12, [b[1] for b in b_rows], fontsize=6.0)
     ax_b2.set_yticks(np.arange(len(b_rows)) + 0.12, [])

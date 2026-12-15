@@ -90,6 +90,8 @@ def test_metric_projection():
         assert np.all(b[1] + slopes @ b[2:] > 0)
         assert np.all((slopes * (1 - slopes)) @ b[2:] >= 0)
     assert_allclose(project_monotone_convex_steady(projected, gram, knots, u), projected)
+    reversed_b = project_monotone_convex_steady(raw, gram, knots, u[::-1])
+    assert_allclose(reversed_b, b, atol=1e-12)
 
 
 def test_exchange_of_entire_headers():
@@ -107,6 +109,8 @@ def test_exchange_of_entire_headers():
     assert twin_swap_check(model, k, n, u, duct) == 0
     out = model.predict_twin_blocks(k, n, u, duct)
     assert out[-1, 1] == 0
+    out_offline_nan = model.predict_twin_blocks([2, 0], [2, 2], [0.8, np.nan], [False, False])
+    assert np.isfinite(out_offline_nan[0]) and out_offline_nan[1] == 0.0
     assert_allclose(out[:, 0], model.predict_steady(u[:, 0], False, sib[:, 1, :]))
     sweep = model.predict_steady(np.linspace(0.3, 1.05, 100), False, [0.5, 0.6, 1.0])
     assert np.all(np.diff(sweep) > 0) and np.all(np.diff(sweep, n=2) >= 0)
@@ -122,6 +126,8 @@ def test_convex_minorant_on_irregular_knots():
     assert_allclose(discrete_gcm_envelope(x, x * x), x * x)
     with pytest.raises(ValueError):
         discrete_gcm_envelope([0, 1, 1], [0, 1, 2])
+    with pytest.raises(ValueError):
+        discrete_gcm_envelope([0.0, 0.5, 1.0], [0.0, np.nan, 2.0])
 
 
 def test_menu_and_units():
@@ -134,6 +140,9 @@ def test_menu_and_units():
     assert select_optimal_menu_policy(menu, lexicographic_min_nox=True).name == "lower fuel"
     assert shadow_price_objective(3.0, -2.0, 5000) == 8.5
     assert_allclose(net_replacement_energy([-100, 0, 100]), [97.11282768, 0, -97.11282768])
+    bad_menu = pd.DataFrame(dict(heat_mmbtu=[10.0, np.nan], net_system_afternoon_nox_lb=[1.0, 2.0]))
+    with pytest.raises(ValueError):
+        select_optimal_menu_policy(bad_menu, 5000)
 
 
 def test_zero_import_window_pairs():
@@ -157,6 +166,23 @@ def test_zero_import_window_pairs():
         evaluate_zero_import_parity(rows.iloc[:-1])
     with pytest.raises(ValueError):
         evaluate_zero_import_parity(rows.assign(imported_gross_mwh=0.1))
+    with pytest.raises(ValueError):
+        evaluate_zero_import_parity(rows.assign(imported_gross_mwh=np.nan))
+    dup_summary = pd.DataFrame(
+        dict(
+            boundary=["same_plant_internal"] * 4,
+            policy=["Fuel-Min", "Fuel-Min", "min_afternoon_nox", "min_afternoon_nox"],
+            topology_group=["dual_block", "dual_block", "dual_block", "dual_block"],
+            windows=[10, 10, 10, 10],
+            changed_windows=[0, 0, 5, 5],
+            imported_gross_mwh=[0.0] * 4,
+            grid_replacement_afternoon_nox_lb=[0.0] * 4,
+            co2_ton=[100.0] * 4,
+            net_system_afternoon_nox_lb=[50.0, 50.0, 40.0, 40.0],
+        )
+    )
+    with pytest.raises(ValueError):
+        evaluate_zero_import_parity(dup_summary)
 
 
 @pytest.mark.parametrize(
@@ -174,6 +200,20 @@ def test_zero_import_window_pairs():
 )
 def test_action_precedence(k, opening, dual, consolidated, split, action):
     assert classify_six_action_trajectory(k, opening, dual, consolidated, split) == action
+
+
+def test_invalid_inference_inputs_rejected():
+    assert classify_six_action_trajectory([2.0, np.nan], 2, False, 0, 0) == -1
+    with pytest.raises(ValueError):
+        exact_enumerated_permutation_test([1.0, 2.0, 3.0, np.nan], [True, True, False, False])
+    with pytest.raises(ValueError):
+        exact_enumerated_permutation_test([1.0, 2.0, 3.0], [True, True, True])
+    with pytest.raises(ValueError):
+        equal_owner_permutation_test([1.0, 2.0, 3.0, np.nan], [True, True, False, False], 100, 1)
+    with pytest.raises(ValueError):
+        kish_studentized_permutation_test(
+            [1.0, 2.0, 3.0, np.nan], [1, 1, 1, 1], [True, True, False, False], n_perm=99, pooled_icc=0.01
+        )
 
 
 def test_bounded_targeting_and_positivity():

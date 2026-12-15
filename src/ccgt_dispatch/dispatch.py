@@ -7,8 +7,14 @@ import pandas as pd
 def discrete_gcm_envelope(u_grid, y_values):
     """Return ordinates of the lower convex hull at the original load coordinates."""
     u, y = np.asarray(u_grid, float), np.asarray(y_values, float)
-    if u.ndim != 1 or y.shape != u.shape or len(u) < 2 or (np.diff(u) <= 0).any():
-        raise ValueError("u_grid must be 1D, strictly increasing, and aligned with y_values")
+    if (
+        u.ndim != 1
+        or y.shape != u.shape
+        or len(u) < 2
+        or not (np.all(np.isfinite(u)) and np.all(np.isfinite(y)))
+        or (np.diff(u) <= 0).any()
+    ):
+        raise ValueError("u_grid must be finite, 1D, strictly increasing, and aligned with finite y_values")
     hull = []
     for k in range(len(u)):
         while len(hull) >= 2:
@@ -36,15 +42,21 @@ def shadow_price_objective(h_sys, n_aft_sys, price_usd_per_short_ton, gas_price=
 
 
 def select_optimal_menu_policy(menu_df, price_usd_per_short_ton=None, lexicographic_min_nox=False):
-    """Select a feasible row from a single window, preserving row order on exact ties."""
-    heat = menu_df.heat_mmbtu.to_numpy()
-    nox = menu_df.net_system_afternoon_nox_lb.to_numpy()
-    if len(heat) == 0:
-        raise ValueError("Feasible schedule menu is empty")
+    """Select a feasible row from a single window, preserving row order on exact ties.
+
+    The heat_mmbtu column stores total system heat-equivalent fuel (H_sys),
+    including continuation and grid-replacement heat terms.
+    """
+    heat = menu_df.heat_mmbtu.to_numpy(dtype=float)
+    nox = menu_df.net_system_afternoon_nox_lb.to_numpy(dtype=float)
+    if len(heat) == 0 or not (np.all(np.isfinite(heat)) and np.all(np.isfinite(nox))):
+        raise ValueError("Feasible schedule menu must be nonempty with finite heat and NOx")
     if lexicographic_min_nox:
         position = np.lexsort((heat, nox))[0]
     else:
-        price = 0 if price_usd_per_short_ton is None else price_usd_per_short_ton
+        price = 0.0 if price_usd_per_short_ton is None else float(price_usd_per_short_ton)
+        if not np.isfinite(price):
+            raise ValueError("Shadow price must be finite unless lexicographic_min_nox=True")
         position = np.argmin(shadow_price_objective(heat, nox, price))
     return menu_df.iloc[position]
 
@@ -52,7 +64,8 @@ def select_optimal_menu_policy(menu_df, price_usd_per_short_ton=None, lexicograp
 def evaluate_zero_import_parity(df_windows):
     """Compare matched fuel-minimum and minimum-emission schedules by topology.
 
-    Supply one stratum and regime. Both policies must serve the same windows
+    Verifies accounting on pre-screened multi-path zero-import rows for one
+    stratum and operating regime where both policies serve the same windows
     with zero grid replacement energy.
     """
     subset = df_windows.loc[
@@ -63,13 +76,23 @@ def evaluate_zero_import_parity(df_windows):
         arms = subset[subset.topology_group.isin(["single_block", "dual_block"])]
         base = arms[arms.policy.eq("Fuel-Min")].set_index("topology_group").sort_index()
         alt = arms[arms.policy.eq("min_afternoon_nox")].set_index("topology_group").sort_index()
+        num_cols = [
+            "windows",
+            "changed_windows",
+            "imported_gross_mwh",
+            "grid_replacement_afternoon_nox_lb",
+            "co2_ton",
+            "net_system_afternoon_nox_lb",
+        ]
         if (
-            len(base) != 2
+            list(base.index) != ["dual_block", "single_block"]
+            or list(alt.index) != ["dual_block", "single_block"]
+            or not np.all(np.isfinite(arms[num_cols].to_numpy(dtype=float)))
             or not base.windows.equals(alt.windows)
             or (arms.imported_gross_mwh.abs() > 1e-9).any()
             or (arms.grid_replacement_afternoon_nox_lb.abs() > 1e-9).any()
         ):
-            raise ValueError("Zero-import summary arms must match in window count with zero imports")
+            raise ValueError("Zero-import summary arms must match in window count with finite zero imports")
         return pd.DataFrame(
             dict(
                 windows=alt.windows,
@@ -80,19 +103,26 @@ def evaluate_zero_import_parity(df_windows):
             )
         )
     keys = ["window", "topology_group"]
+    win_cols = [
+        "imported_gross_mwh",
+        "grid_replacement_afternoon_nox_lb",
+        "co2_ton",
+        "net_system_afternoon_nox_lb",
+    ]
     if (
         subset.empty
+        or not np.all(np.isfinite(subset[win_cols].to_numpy(dtype=float)))
         or subset.imported_gross_mwh.abs().max() > 1e-9
         or subset.grid_replacement_afternoon_nox_lb.abs().max() > 1e-9
     ):
-        raise ValueError("Internal service boundary requires nonempty zero-import rows")
+        raise ValueError("Internal service boundary requires nonempty finite zero-import rows")
 
     def policy_rows(policy):
         return subset.loc[subset.policy.eq(policy)].set_index(keys).sort_index()
 
     base, alt = policy_rows("Fuel-Min"), policy_rows("min_afternoon_nox")
-    if not base.index.equals(alt.index):
-        raise ValueError("Fuel-Min and min_afternoon_nox must cover the same windows")
+    if not (base.index.is_unique and alt.index.is_unique and base.index.equals(alt.index)):
+        raise ValueError("Fuel-Min and min_afternoon_nox must uniquely cover the same windows")
     rows = pd.DataFrame(
         {
             "changed": base.schedule_sha256.ne(alt.schedule_sha256),

@@ -29,7 +29,9 @@ from ccgt_dispatch.dispatch import (
     select_optimal_menu_policy,
     shadow_price_objective,
 )
+from ccgt_dispatch.io import matched_forecasts
 from ccgt_dispatch.tmle_inference import (
+    _small_roster_draws,
     bounded_logistic_tmle_step,
     classify_six_action_trajectory,
     equal_owner_permutation_test,
@@ -202,8 +204,10 @@ def test_action_precedence(k, opening, dual, consolidated, split, action):
     assert classify_six_action_trajectory(k, opening, dual, consolidated, split) == action
 
 
-def test_invalid_inference_inputs_rejected():
+def test_inference_input_guards():
     assert classify_six_action_trajectory([2.0, np.nan], 2, False, 0, 0) == -1
+    with pytest.raises(ValueError):
+        dual_thermal_decay([0.0, np.nan])
     with pytest.raises(ValueError):
         exact_enumerated_permutation_test([1.0, 2.0, 3.0, np.nan], [True, True, False, False])
     with pytest.raises(ValueError):
@@ -214,6 +218,28 @@ def test_invalid_inference_inputs_rejected():
         kish_studentized_permutation_test(
             [1.0, 2.0, 3.0, np.nan], [1, 1, 1, 1], [True, True, False, False], n_perm=99, pooled_icc=0.01
         )
+    with pytest.raises(ValueError):
+        kish_studentized_permutation_test(
+            [1.0, 2.0, 3.0, 4.0], [2.9, 2, 2, 2], [True, True, False, False], n_perm=99, pooled_icc=0.01
+        )
+    deg = kish_studentized_permutation_test(
+        [1.0, 1.0, 0.0, 0.0], [2, 2, 2, 2], [True, True, False, False], n_perm=199, pooled_icc=0.01
+    )
+    assert not any(np.isnan(v) for v in deg["ci95"])
+    cached = _small_roster_draws(8, 3, 25, 7)
+    assert not cached.flags.writeable
+    dup_fc = pd.DataFrame(
+        dict(
+            cohort=["c"] * 2,
+            season_filter=["all"] * 2,
+            adaptation_mode=["rolling_30_day"] * 2,
+            scope=["full"] * 2,
+            model_name=["m"] * 2,
+            variant=["full"] * 2,
+        )
+    )
+    with pytest.raises(ValueError):
+        matched_forecasts(dup_fc)
 
 
 def test_bounded_targeting_and_positivity():

@@ -308,8 +308,16 @@ def replay_table(data):
         .agg(windows="size", mean_regret="mean")
         .reset_index()
     )
-    if len(summary) != 256 or not summary.windows.eq(2537).all():
-        raise ValueError("Each optimizer and scoring model must cover the same 2,537 windows for each policy")
+    window_sets = rows.groupby(["optimizer", "scoring_model", "policy"])["window"].agg(
+        lambda s: frozenset(s) if s.is_unique else None
+    )
+    if (
+        len(summary) != 256
+        or not summary.windows.eq(2537).all()
+        or window_sets.isna().any()
+        or window_sets.nunique() != 1
+    ):
+        raise ValueError("Each optimizer and scoring model must cover the same unique 2,537 windows per policy")
     summary["regret_unit"] = np.where(summary.policy.eq(MINIMUM), "lb NOx/window", "USD/window")
     return summary
 

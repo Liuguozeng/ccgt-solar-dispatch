@@ -15,7 +15,7 @@ keywords:
   - unit commitment
   - power system dispatch
 title: Solar Load Troughs Align Gas-Turbine Restarts with Afternoon Ozone Windows and Create a Steam-Header Dispatch Divide
-version: 1.0.1
+version: 1.0.2
 date-released: '2026-12-15'
 url: https://github.com/Liuguozeng/ccgt-solar-dispatch
 repository-code: https://github.com/Liuguozeng/ccgt-solar-dispatch

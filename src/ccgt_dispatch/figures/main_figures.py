@@ -6,7 +6,8 @@ from pathlib import Path
 
 import matplotlib.patheffects as pe
 from matplotlib.colors import ListedColormap
-from matplotlib.patches import Circle, Patch, Polygon, Rectangle
+from matplotlib.patches import Circle, Patch, PathPatch, Polygon, Rectangle
+from matplotlib.path import Path as MplPath
 from matplotlib.lines import Line2D
 import numpy as np
 import pandas as pd
@@ -485,7 +486,7 @@ def fig2(data_dir: Path, fig_dir: Path) -> list[Path]:
         ax_plants.text(
             tx,
             yi,
-            f"{difference:+.2f}",
+            f"{difference:+.2f}".replace("-", "−"),
             va="center",
             ha=align,
             fontsize=6.2,
@@ -590,7 +591,12 @@ def fig2(data_dir: Path, fig_dir: Path) -> list[Path]:
     cf = ax_c2.contourf(GG, MM, breakeven_res, levels=np.arange(0, 10), cmap=CMAP_FJORD)
     cs = ax_c2.contour(GG, MM, breakeven_res, levels=[2, 4, 6], colors=CHARCOAL, linewidths=0.75)
     clbls_c2 = ax_c2.clabel(
-        cs, fmt="USD %d/MWh", fontsize=5.8, inline=True, inline_spacing=3, manual=[(3.15, 362), (5.35, 412), (7.05, 455)]
+        cs,
+        fmt="USD %d/MWh",
+        fontsize=5.8,
+        inline=True,
+        inline_spacing=3,
+        manual=[(3.15, 362), (5.35, 412), (7.05, 455)],
     )
     for t_lbl in clbls_c2:
         if "6" in t_lbl.get_text():
@@ -671,7 +677,7 @@ def fig3(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_a1.text(
         0.03,
         0.12,
-        f"Minimum {d_co2.min():.1f} t\nFinal {d_co2[-1]:.1f} t",
+        f"Minimum {d_co2.min():.1f} t\nFinal {d_co2[-1]:.1f} t".replace("-", "−"),
         transform=ax_a1.transAxes,
         fontsize=6.4,
         color=FJORD_DEEP,
@@ -772,11 +778,11 @@ def fig3(data_dir: Path, fig_dir: Path) -> list[Path]:
     ax_b_top.text(
         0.5,
         1.035,
-        "Points & 95% CIs: block-FE medians  ·  Solid/dashed: OLS means (τ ≥ 2.5 h)  ·  Dotted: cross-block medians",
+        "Points/95% CI: block-FE medians · Curves: OLS means (τ ≥ 2.5 h) · Dotted: cross-block",
         ha="center",
         va="bottom",
         transform=ax_b_top.transAxes,
-        fontsize=5.65,
+        fontsize=5.8,
         color=SLATE_DARK,
     )
 
@@ -999,89 +1005,92 @@ def fig3(data_dir: Path, fig_dir: Path) -> list[Path]:
 
 
 def _header_trains(ax):
-    """Draw dual- and single-header layouts and their auxiliary steam connection."""
-    dotted = (0, (2.5, 2.0))
-    dashed = (0, (3.0, 2.0))
+    """Draw dual- and single-header steam layouts with twin-block hairlines."""
+    dotted = (0, (2.2, 2.0))
+    dashed = (0, (2.8, 2.0))
 
-    def train_unit(y_mid, active, accent, tint_fill, off_label="CT", standby=False):
-        h = 11.2
+    def train_unit(y_mid, active, accent, tint_fill):
+        h = 10.6
         y0 = y_mid - h / 2
         if active:
-            ax.add_patch(Rectangle((2, y0), 25, h, fc=accent, ec=accent, lw=0.85, zorder=3))
-            ax.add_patch(Rectangle((27, y0), 53, h, fc=tint_fill, ec=accent, lw=0.85, zorder=2))
-            ax.text(14.5, y_mid, "CT", ha="center", va="center", fontsize=6.2, weight="bold", color=WHITE, zorder=4)
-            ax.text(53.5, y_mid, "HRSG", ha="center", va="center", fontsize=6.2, weight="bold", color=accent, zorder=4)
+            ax.add_patch(Rectangle((6, y0), 21, h, fc=accent, ec=accent, lw=0.75, zorder=3))
+            ax.plot([27, 29.5], [y_mid, y_mid], color=accent, lw=1.2, zorder=2)
+            ax.add_patch(Rectangle((29.5, y0), 48.5, h, fc=tint_fill, ec=accent, lw=0.75, zorder=2))
+            ax.text(16.5, y_mid, "CT", ha="center", va="center", fontsize=6.0, weight="bold", color=WHITE, zorder=4)
+            ax.text(53.8, y_mid, "HRSG", ha="center", va="center", fontsize=6.0, weight="bold", color=accent, zorder=4)
         else:
-            fill = WHITE if standby else SURFACE
-            ax.add_patch(Rectangle((2, y0), 25, h, fc=fill, ec=MIST, lw=0.75, zorder=2))
-            ax.add_patch(Rectangle((27, y0), 53, h, fc=fill, ec=MIST, lw=0.75, zorder=2))
-            ax.text(14.5, y_mid, off_label, ha="center", va="center", fontsize=5.9, color=SLATE, zorder=3)
-            ax.text(53.5, y_mid, "HRSG", ha="center", va="center", fontsize=5.9, color=SLATE, zorder=3)
+            ax.add_patch(Rectangle((6, y0), 21, h, fc=WHITE, ec=MIST, lw=0.7, ls=dashed, zorder=2))
+            ax.plot([27, 29.5], [y_mid, y_mid], color=MIST, lw=0.8, zorder=1)
+            ax.add_patch(Rectangle((29.5, y0), 48.5, h, fc=WHITE, ec=MIST, lw=0.7, ls=dashed, zorder=2))
+            ax.text(16.5, y_mid, "CT", ha="center", va="center", fontsize=5.8, color=SLATE, zorder=3)
+            ax.text(53.8, y_mid, "HRSG", ha="center", va="center", fontsize=5.8, color=SLATE, zorder=3)
 
-    def st_wedge(y_mid, fill, edge, text_color, lw=0.95):
+    def st_wedge(y_mid, fill, edge, text_color, lw=0.85, ls="-"):
         ax.add_patch(
             Polygon(
-                [(107, y_mid - 6.2), (130, y_mid - 9.8), (130, y_mid + 9.8), (107, y_mid + 6.2)],
+                [(104, y_mid - 5.6), (125, y_mid - 9.0), (125, y_mid + 9.0), (104, y_mid + 5.6)],
                 closed=True,
                 fc=fill,
                 ec=edge,
                 lw=lw,
+                ls=ls,
                 zorder=3,
             )
         )
-        ax.text(119.5, y_mid, "ST", ha="center", va="center", fontsize=6.3, weight="bold", color=text_color, zorder=4)
+        ax.text(115.2, y_mid, "ST", ha="center", va="center", fontsize=6.1, weight="bold", color=text_color, zorder=4)
 
-    ax.text(2, 146, "Dual header 2×(2×1)", va="center", fontsize=7.5, weight="bold", color=FJORD_DEEP)
+    ax.text(2, 146.5, "Dual header 2×(2×1) · 2+0", va="center", fontsize=7.2, weight="bold", color=FJORD_DEEP)
 
-    ya = 122.0
-    train_unit(ya + 8.0, True, FJORD_DEEP, FJORD_TINT)
-    train_unit(ya - 8.0, True, FJORD_DEEP, FJORD_TINT)
-    for lvl in (ya + 8.0, ya - 8.0):
-        ax.plot([80, 91, 91], [lvl, lvl, ya], color=FJORD_DEEP, lw=1.6, solid_capstyle="butt", zorder=2)
-    ax.plot([91, 107], [ya, ya], color=FJORD_DEEP, lw=1.65, solid_capstyle="butt", zorder=2)
+    ya = 123.0
+    ax.plot([2.2, 2.2], [ya - 13.0, ya + 13.0], color=FJORD_DEEP, lw=1.8, solid_capstyle="butt", zorder=3)
+    train_unit(ya + 7.6, True, FJORD_DEEP, tint(FJORD_TINT, 0.55))
+    train_unit(ya - 7.6, True, FJORD_DEEP, tint(FJORD_TINT, 0.55))
+    for lvl in (ya + 7.6, ya - 7.6):
+        ax.plot([78, 89, 89], [lvl, lvl, ya], color=FJORD_DEEP, lw=1.35, solid_capstyle="butt", zorder=2)
+    ax.plot([89, 104], [ya, ya], color=FJORD_DEEP, lw=1.45, solid_capstyle="butt", zorder=2)
     st_wedge(ya, FJORD_DEEP, FJORD_DEEP, WHITE)
-    ax.text(136, ya + 4.3, "A · 2+0", va="center", fontsize=6.9, weight="bold", color=FJORD_DEEP)
-    ax.text(136, ya - 4.7, "Full admission", va="center", fontsize=6.3, color=SLATE_DARK)
+    ax.text(131, ya + 4.2, "Block A · 2 GTs", va="center", fontsize=6.6, weight="bold", color=FJORD_DEEP)
+    ax.text(131, ya - 4.6, "Full admission", va="center", fontsize=6.0, color=SLATE_DARK)
 
-    yb = 76.0
-    ax.add_patch(
-        Rectangle((0.5, yb - 15.8), 131.5, 31.6, fc="none", ec=MIST, lw=0.75, ls=dashed, zorder=1)
-    )
-    train_unit(yb + 8.0, False, FJORD_DEEP, FJORD_TINT, standby=True)
-    train_unit(yb - 8.0, False, FJORD_DEEP, FJORD_TINT, standby=True)
-    for lvl in (yb + 8.0, yb - 8.0):
-        ax.plot([80, 91, 91], [lvl, lvl, yb], color=MIST, lw=1.0, zorder=2)
-    ax.plot([91, 107], [yb, yb], color=MIST, lw=1.0, zorder=2)
-    st_wedge(yb, WHITE, MIST, SLATE, lw=0.8)
-    ax.text(136, yb + 4.3, "B · 0+0", va="center", fontsize=6.9, weight="bold", color=SLATE_DARK)
-    ax.text(136, yb - 4.7, "Warm standby", va="center", fontsize=6.3, color=SLATE_DARK)
+    yb = 78.5
+    ax.plot([2.2, 2.2], [yb - 13.0, yb + 13.0], color=MIST, lw=1.4, solid_capstyle="butt", zorder=3)
+    train_unit(yb + 7.6, False, FJORD_DEEP, FJORD_TINT)
+    train_unit(yb - 7.6, False, FJORD_DEEP, FJORD_TINT)
+    for lvl in (yb + 7.6, yb - 7.6):
+        ax.plot([78, 89, 89], [lvl, lvl, yb], color=MIST, lw=0.85, zorder=2)
+    ax.plot([89, 104], [yb, yb], color=MIST, lw=0.85, zorder=2)
+    st_wedge(yb, WHITE, MIST, SLATE, lw=0.75, ls=dashed)
+    ax.text(131, yb + 4.2, "Block B · 0 GTs", va="center", fontsize=6.6, weight="bold", color=SLATE_DARK)
+    ax.text(131, yb - 4.6, "Warm standby", va="center", fontsize=6.0, color=SLATE_DARK)
 
     ax.annotate(
         "",
-        (99, yb + 1.5),
-        (99, ya - 1.0),
-        arrowprops=dict(arrowstyle="-|>", color=OCHRE_DEEP, ls=dotted, lw=1.0, mutation_scale=7.5, shrinkA=0, shrinkB=0),
+        (96.5, yb + 2.0),
+        (96.5, ya - 2.0),
+        arrowprops=dict(
+            arrowstyle="-|>", color=OCHRE_DEEP, ls=dotted, lw=0.95, mutation_scale=7.0, shrinkA=0, shrinkB=0
+        ),
         zorder=5,
     )
-    ax.text(105, 102.5, "Aux. steam", va="center", fontsize=6.3, color=OCHRE_DEEP)
-    ax.text(105, 95.0, "(inferred)", va="center", fontsize=5.6, color=SLATE)
+    ax.text(102, 100.8, "Aux. steam (inferred)", va="center", fontsize=5.8, color=OCHRE_DEEP)
 
-    ax.text(2, 45.5, "Single header 2×1", va="center", fontsize=7.5, weight="bold", color=ROSE_DEEP)
-    ys = 21.0
-    train_unit(ys + 8.0, True, ROSE_DEEP, ROSE_TINT)
-    train_unit(ys - 8.0, False, ROSE_DEEP, ROSE_TINT, off_label="CT (off)")
-    ax.plot([80, 91, 91], [ys + 8.0, ys + 8.0, ys], color=ROSE_DEEP, lw=1.6, solid_capstyle="butt", zorder=2)
-    ax.plot([80, 91, 91], [ys - 8.0, ys - 8.0, ys], color=MIST, lw=0.85, solid_capstyle="butt", zorder=1)
-    ax.plot([91, 107], [ys, ys], color=ROSE_DEEP, lw=1.65, solid_capstyle="butt", zorder=2)
-    st_wedge(ys, ROSE_TINT, ROSE_DEEP, ROSE_DEEP, lw=0.95)
-    ax.text(136, ys + 4.3, "Part-load", va="center", fontsize=6.9, weight="bold", color=ROSE_DEEP)
-    ax.text(136, ys - 4.7, "Locked admission", va="center", fontsize=6.3, color=SLATE_DARK)
+    ax.text(2, 47.0, "Single header 2×1", va="center", fontsize=7.2, weight="bold", color=ROSE_DEEP)
+    ys = 23.0
+    ax.plot([2.2, 2.2], [ys - 13.0, ys + 13.0], color=ROSE_DEEP, lw=1.8, solid_capstyle="butt", zorder=3)
+    train_unit(ys + 7.6, True, ROSE_DEEP, tint(ROSE_TINT, 0.65))
+    train_unit(ys - 7.6, False, ROSE_DEEP, ROSE_TINT)
+    ax.plot([78, 89, 89], [ys + 7.6, ys + 7.6, ys], color=ROSE_DEEP, lw=1.35, solid_capstyle="butt", zorder=2)
+    ax.plot([78, 89, 89], [ys - 7.6, ys - 7.6, ys], color=MIST, lw=0.8, solid_capstyle="butt", zorder=1)
+    ax.plot([89, 104], [ys, ys], color=ROSE_DEEP, lw=1.45, solid_capstyle="butt", zorder=2)
+    st_wedge(ys, tint(ROSE_TINT, 0.70), ROSE_DEEP, ROSE_DEEP, lw=0.85)
+    ax.text(131, ys + 4.2, "1 GT online", va="center", fontsize=6.6, weight="bold", color=ROSE_DEEP)
+    ax.text(131, ys - 4.6, "Part-load locked", va="center", fontsize=6.0, color=SLATE_DARK)
 
 
 def _equivgrey_flow(ax):
-    """Draw the S2 equivariance operator, physical and residual tracks, and output readout."""
+    """Draw an open horizontal signal-flow spine for EquivGrey-Net and MILP dispatch."""
 
-    def arrow(start, end, color=SLATE, lw=0.8, size=6.0, style="-|>"):
+    def arrow(start, end, color=SLATE, lw=0.85, size=5.8, style="-|>"):
         ax.annotate(
             "",
             end,
@@ -1090,60 +1099,73 @@ def _equivgrey_flow(ax):
             zorder=4,
         )
 
-    ax.plot([200, 200], [14, 148], color=RULE, lw=0.65, zorder=1)
+    def bezier(p0, p3, color, lw=0.95):
+        mid = 0.5 * (p0[0] + p3[0])
+        verts = [p0, (mid, p0[1]), (mid, p3[1]), p3]
+        codes = [MplPath.MOVETO, MplPath.CURVE4, MplPath.CURVE4, MplPath.CURVE4]
+        ax.add_patch(PathPatch(MplPath(verts, codes), fc="none", ec=color, lw=lw, zorder=2))
 
-    ax.text(228, 89.5, "State", fontsize=7.0, weight="bold", color=FJORD_DEEP, ha="center", va="center")
-    ax.text(228, 64.5, r"$(k,\,G,\,\tau_{\mathrm{off}})$", fontsize=6.6, color=SLATE_DARK, ha="center", va="center")
-    arrow((209, 77), (248, 77), color=FJORD_DEEP, lw=0.95, size=6.6)
+    def rail(x, y, w, h, fill, accent, lw=2.2):
+        ax.add_patch(Rectangle((x, y), w, h, fc=fill, ec="none", zorder=1))
+        ax.plot([x, x], [y, y + h], color=accent, lw=lw, solid_capstyle="butt", zorder=3)
 
-    ax.add_patch(Rectangle((248, 43), 54, 68, fc=SURFACE, ec=MIST, lw=0.75, zorder=1))
-    ax.add_patch(Rectangle((254, 88), 42, 16, fc=WHITE, ec=FJORD_DEEP, lw=0.85, zorder=2))
-    ax.text(275, 96.0, "Block A", fontsize=6.7, weight="bold", color=FJORD_DEEP, ha="center", va="center", zorder=3)
-    ax.add_patch(Rectangle((254, 50), 42, 16, fc=WHITE, ec=FJORD_DEEP, lw=0.85, zorder=2))
-    ax.text(275, 58.0, "Block B", fontsize=6.7, weight="bold", color=FJORD_DEEP, ha="center", va="center", zorder=3)
-    arrow((267, 68.5), (267, 85.5), color=FJORD_DEEP, lw=0.85, size=5.5, style="<->")
-    ax.text(282, 77, r"$\mathcal{S}_2$", fontsize=7.8, color=FJORD_DEEP, ha="center", va="center", zorder=3)
+    ym = 80.0
+    ax.text(226, ym + 5.8, "State", fontsize=6.9, weight="bold", color=FJORD_DEEP, ha="center", va="center")
+    ax.text(226, ym - 6.2, r"$(k,\,G,\,\tau_{\mathrm{off}})$", fontsize=6.2, color=SLATE_DARK, ha="center", va="center")
+    arrow((243, ym), (255, ym), color=FJORD_DEEP, lw=0.9, size=6.0)
 
-    ax.plot([302, 313], [77, 77], color=FJORD_DEEP, lw=0.9, zorder=2)
-    ax.plot([313, 313], [41, 113], color=SLATE, lw=0.8, zorder=2)
-    arrow((313, 113), (325, 113), color=FJORD_DEEP, lw=0.85, size=5.8)
-    arrow((313, 41), (325, 41), color=OCHRE_DEEP, lw=0.85, size=5.8)
+    rail(255, 91, 40, 15.5, tint(FJORD_TINT, 0.55), FJORD_DEEP, lw=2.0)
+    ax.text(276, 98.8, "Block A", fontsize=6.5, weight="bold", color=FJORD_DEEP, ha="center", va="center", zorder=3)
+    rail(255, 53.5, 40, 15.5, tint(FJORD_TINT, 0.55), FJORD_DEEP, lw=2.0)
+    ax.text(276, 61.2, "Block B", fontsize=6.5, weight="bold", color=FJORD_DEEP, ha="center", va="center", zorder=3)
+    arrow((268, 70.8), (268, 89.2), color=FJORD_DEEP, lw=0.85, size=5.2, style="<->")
+    ax.text(282, ym, r"$\mathcal{S}_2$", fontsize=7.6, color=FJORD_DEEP, ha="center", va="center", zorder=3)
 
-    ax.add_patch(Rectangle((325, 88), 120, 50, fc=tint(FJORD_TINT, 0.45), ec=FJORD_DEEP, lw=0.85, zorder=2))
-    ax.text(333, 126.5, "Physical backbone", fontsize=7.3, weight="bold", color=FJORD_DEEP, ha="left", va="center")
-    ax.text(333, 113.0, r"Convex heat/$\mathrm{CO_2}$ · 95% duct hinge", fontsize=6.2, color=CHARCOAL, ha="left", va="center")
-    ax.text(333, 99.5, r"Dual memory · $\tau = 8,\,36\;\mathrm{h}$", fontsize=6.2, color=SLATE_DARK, ha="left", va="center")
+    bezier((295, ym), (314, 114), FJORD_DEEP, lw=1.0)
+    bezier((295, ym), (314, 46), OCHRE_DEEP, lw=1.0)
 
-    ax.add_patch(Rectangle((325, 16), 120, 50, fc=tint(OCHRE_TINT, 0.50), ec=OCHRE_DEEP, lw=0.85, zorder=2))
-    ax.text(333, 54.5, "Orthogonal residual", fontsize=7.3, weight="bold", color=OCHRE_DEEP, ha="left", va="center")
-    ax.text(333, 41.0, "Weighted-QR projection", fontsize=6.3, color=CHARCOAL, ha="left", va="center")
-    ax.text(333, 26.5, r"$J_{\mathrm{phys}}^{\top}\,W\,Z_{\perp} = 0$", fontsize=7.8, color=CHARCOAL, ha="left", va="center")
+    rail(314, 92, 100, 44, tint(FJORD_TINT, 0.42), FJORD_DEEP, lw=2.3)
+    ax.text(321, 124.5, "Physical backbone", fontsize=7.0, weight="bold", color=FJORD_DEEP, ha="left", va="center")
+    ax.text(
+        321, 112.0, r"Convex heat/$\mathrm{CO_2}$ · 95% hinge", fontsize=5.9, color=CHARCOAL, ha="left", va="center"
+    )
+    ax.text(
+        321, 100.0, r"Dual memory · $\tau = 8,\,36\;\mathrm{h}$", fontsize=5.9, color=SLATE_DARK, ha="left", va="center"
+    )
 
-    ax.plot([445, 463], [113, 113], color=SLATE, lw=0.8, zorder=2)
-    arrow((463, 113), (463, 83.5), color=SLATE, lw=0.8, size=5.4)
-    ax.plot([445, 463], [41, 41], color=SLATE, lw=0.8, zorder=2)
-    arrow((463, 41), (463, 70.5), color=SLATE, lw=0.8, size=5.4)
-    ax.add_patch(Circle((463, 77), 6.5, fc=WHITE, ec=FJORD_DEEP, lw=0.95, zorder=3))
-    ax.plot(463, 77, "+", ms=6.6, mew=1.1, color=FJORD_DEEP, zorder=4)
-    arrow((469.5, 77), (482, 77), color=FJORD_DEEP, lw=0.95, size=6.2)
+    rail(314, 24, 100, 44, tint(OCHRE_TINT, 0.45), OCHRE_DEEP, lw=2.3)
+    ax.text(321, 56.5, "Orthogonal residual", fontsize=7.0, weight="bold", color=OCHRE_DEEP, ha="left", va="center")
+    ax.text(321, 44.0, "Weighted-QR complement", fontsize=5.9, color=CHARCOAL, ha="left", va="center")
+    ax.text(321, 32.0, "Decoupled from steady slope", fontsize=5.8, color=SLATE_DARK, ha="left", va="center")
 
-    ax.add_patch(Rectangle((482, 60), 82, 34, fc=WHITE, ec=FJORD_DEEP, lw=0.85, zorder=2))
-    ax.text(523, 83.5, "Smooth rates", fontsize=7.2, weight="bold", color=FJORD_DEEP, ha="center", va="center")
-    ax.text(523, 70.0, r"Heat, $\mathrm{CO_2}$ & $\mathrm{NO_x}$", fontsize=6.5, color=CHARCOAL, ha="center", va="center")
-    arrow((523, 60), (523, 48), color=SLATE, lw=0.8, size=5.6)
-    ax.add_patch(Rectangle((482, 16), 82, 32, fc=SURFACE, ec=SLATE_DARK, lw=0.80, zorder=2))
-    ax.text(523, 38.0, "Epigraph MILP", fontsize=6.8, weight="bold", color=CHARCOAL, ha="center", va="center")
-    ax.text(523, 25.5, r"$\mathrm{NO_x}$ GCM · 24-h replay", fontsize=6.0, color=SLATE_DARK, style="italic", ha="center", va="center")
+    bezier((414, 114), (432, ym), FJORD_DEEP, lw=0.95)
+    bezier((414, 46), (432, ym), OCHRE_DEEP, lw=0.95)
+    ax.add_patch(Circle((437.5, ym), 5.6, fc=WHITE, ec=FJORD_DEEP, lw=0.95, zorder=3))
+    ax.plot(437.5, ym, "+", ms=5.8, mew=1.05, color=FJORD_DEEP, zorder=4)
+    arrow((443.5, ym), (453, ym), color=FJORD_DEEP, lw=0.9, size=5.8)
+
+    rail(452, 59, 50, 42, SURFACE, FJORD_DEEP, lw=2.2)
+    ax.text(457, 90.0, "Smooth rates", fontsize=6.5, weight="bold", color=FJORD_DEEP, ha="left", va="center")
+    ax.text(457, 77.5, r"$\sigma_+$ positive link", fontsize=5.8, color=CHARCOAL, ha="left", va="center")
+    ax.text(
+        457, 66.5, r"Heat, $\mathrm{CO_2}$, $\mathrm{NO_x}$", fontsize=5.7, color=SLATE_DARK, ha="left", va="center"
+    )
+
+    arrow((502, ym), (511, ym), color=CHARCOAL, lw=0.9, size=5.8)
+
+    rail(511, 59, 56, 42, SURFACE, CHARCOAL, lw=2.2)
+    ax.text(516, 90.0, "Epigraph MILP", fontsize=6.5, weight="bold", color=CHARCOAL, ha="left", va="center")
+    ax.text(516, 77.5, r"$\mathrm{NO_x}$ GCM cuts", fontsize=5.8, color=CHARCOAL, ha="left", va="center")
+    ax.text(516, 66.5, "24-h full replay", fontsize=5.7, color=SLATE_DARK, ha="left", va="center")
 
 
 def _architecture_panel(fig):
-    """Render header layouts and the EquivGrey-Net block diagram on a shared coordinate canvas."""
+    """Render header layouts and the EquivGrey-Net architecture on an open canvas."""
     ax = fig.add_axes([0.03, 0.682, 0.94, 0.278])
     ax.set(xlim=(0, 568), ylim=(0, 173), aspect="equal")
     ax.set_axis_off()
-    for left, right, title in [(2, 192, "Steam-header topologies"), (210, 564, "EquivGrey-Net architecture")]:
-        ax.text(left, 165, title, va="center", color=FJORD_DEEP, fontsize=8.4, weight="bold")
-        ax.plot([left, right], [155.5, 155.5], color=MIST, lw=0.55)
+    for left, title in [(2, "Steam-header topologies"), (214, "EquivGrey-Net architecture")]:
+        ax.text(left, 163, title, va="center", color=FJORD_DEEP, fontsize=8.4, weight="bold")
     _header_trains(ax)
     _equivgrey_flow(ax)
 
@@ -1681,7 +1703,7 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
         edgecolor=CHARCOAL,
         lw=0.5,
         zorder=3,
-        label=f"Stack ({stack_change[-1]:+.0f}k)",
+        label=f"Stack ({stack_change[-1]:+.0f}k)".replace("-", "−"),
     )
     ax_a1.bar(
         xp + 0.15,
@@ -1691,7 +1713,7 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
         edgecolor=CHARCOAL,
         lw=0.5,
         zorder=3,
-        label=f"BA grid ({grid_change[-1]:+.0f}k)",
+        label=f"BA grid ({grid_change[-1]:+.0f}k)".replace("-", "−"),
     )
     ax_a1.plot(xp, net_change, color=FJORD_DEEP, lw=1.65, zorder=4)
     ax_a1.scatter(

@@ -35,10 +35,14 @@ def willans_steady_basis(u, duct_fired, knot_low=0.48, knot_mid=0.74, knot_duct=
 
 
 def dual_thermal_decay(tau_off, tau_fast=8.0, tau_slow=36.0):
-    """Remaining fractions of fast and slow thermal stores after shutdown."""
+    """Remaining thermal stores after continuous offline dwell from a fully heated initial state."""
     hours = np.asarray(tau_off, float)
-    if np.any(hours < 0) or not 0 < tau_fast < tau_slow:
-        raise ValueError("Offline hours must be nonnegative with 0 < tau_fast < tau_slow")
+    if (
+        not (np.all(np.isfinite(hours)) and np.isfinite(tau_fast) and np.isfinite(tau_slow))
+        or np.any(hours < 0)
+        or not 0 < tau_fast < tau_slow
+    ):
+        raise ValueError("Offline hours and time constants must be finite and nonnegative with 0 < tau_fast < tau_slow")
     return np.exp(-hours[..., None] / np.array([tau_fast, tau_slow]))
 
 
@@ -91,7 +95,7 @@ def project_monotone_convex_steady(beta_raw, gram, knots, u_grid):
         or g.shape != (5, 5)
         or knots.shape != (3,)
         or len(u) < 2
-        or not (np.all(np.isfinite(b)) and np.all(np.isfinite(g)) and np.all(np.isfinite(knots)) and np.all(np.isfinite(u)))
+        or not all(np.all(np.isfinite(arr)) for arr in (b, g, knots, u))
     ):
         raise ValueError("Need finite 5 coefficients, 5x5 Gram matrix, 3 knots and >=2 grid points")
     if not np.allclose(g, g.T, rtol=1e-13, atol=1e-14):

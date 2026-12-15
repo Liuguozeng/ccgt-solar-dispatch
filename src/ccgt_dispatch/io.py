@@ -39,7 +39,10 @@ def matched_forecasts(df):
         ["cohort", "season_filter", "adaptation_mode", "scope", "model_name"], dropna=False
     ):
         if keys[2] == "zero_shot" and (grp["variant"] == "zero_shot_matched").any():
-            out.append(grp[grp["variant"] == "zero_shot_matched"].iloc[-1])
+            selected = grp[grp["variant"] == "zero_shot_matched"]
         else:
-            out.append(grp.iloc[-1])
+            selected = grp
+        if len(selected) != 1:
+            raise ValueError(f"Expected one unique forecast row for {keys}, found {len(selected)}")
+        out.append(selected.iloc[0])
     return pd.DataFrame(out).reset_index(drop=True)

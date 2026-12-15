@@ -257,7 +257,7 @@ def figS2(data_dir: Path, fig_dir: Path) -> list[Path]:
         r_i, c_i = divmod(si, 2)
         x0 = 0.082 + c_i * 0.472
         y0 = 0.687 - r_i * 0.309
-        panel_header(fig, x0 - 0.048, y0 + 0.283, let_s, ttl_s)
+        panel_header(fig, x0 - 0.048, y0 + (0.283 if r_i == 0 else 0.232), let_s, ttl_s)
         ax = fig.add_axes([x0, y0, 0.398, 0.205])
         style_axis(ax, grid="both")
         ax.axvspan(13, 17.99, facecolor=ROSE_TINT, alpha=0.88, zorder=0)
@@ -531,12 +531,12 @@ def figS4(data_dir: Path, fig_dir: Path) -> list[Path]:
         ("2026Q1–Q3 unseen", "may_sep", "rolling_30_day", "2026 May–Sep · Roll 30-d"),
     ]
     models = [
-        ("equiv_grey_net", "EquivGrey-Net", FJORD_DEEP, "o", -0.365),
-        ("local_grey_box", "Local Grey-Box", FJORD_MID, "v", -0.16),
-        ("catboost", "CatBoost", OCHRE, "^", -0.065),
-        ("static_plant", "Static Plant", SLATE, "P", 0.065),
-        ("iso_msg_uc", "ISO MSG-UC", ROSE, "s", 0.16),
-        ("wwsis_2", "WWSIS-2", ROSE_DEEP, "D", 0.425),
+        ("equiv_grey_net", "EquivGrey-Net", FJORD_DEEP, "o", -0.22),
+        ("local_grey_box", "Local Grey-Box", FJORD_MID, "v", -0.13),
+        ("catboost", "CatBoost", OCHRE, "^", -0.04),
+        ("static_plant", "Static Plant", SLATE, "P", 0.04),
+        ("iso_msg_uc", "ISO MSG-UC", ROSE, "s", 0.13),
+        ("wwsis_2", "WWSIS-2", ROSE_DEEP, "D", 0.22),
     ]
 
     def marker_style(color, marker):
@@ -641,7 +641,7 @@ def figS4(data_dir: Path, fig_dir: Path) -> list[Path]:
         ax.set_yticks(rows, [r[3] for r in cohorts], fontsize=5.8)
         ax.set_xlim(-38, 250)
         ax.set_xticks(
-            [-30, -15, 0, 15, 30, 80, 180], ["-30", "-15", "0", "15", "30", "80", "180"], fontsize=5.5
+            [-30, -15, 0, 15, 30, 80, 180], ["−30", "−15", "0", "15", "30", "80", "180"], fontsize=5.5
         )
         ax.minorticks_off()
         ax.set_xlabel("RMSE change relative to spline (%)", fontsize=6.3)

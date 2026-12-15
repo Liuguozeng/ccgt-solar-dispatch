@@ -89,10 +89,17 @@ def evaluate_zero_import_parity(df_windows):
             or list(alt.index) != ["dual_block", "single_block"]
             or not np.all(np.isfinite(arms[num_cols].to_numpy(dtype=float)))
             or not base.windows.equals(alt.windows)
+            or (alt.windows <= 0).any()
+            or (alt.changed_windows < 0).any()
+            or (alt.changed_windows > alt.windows).any()
+            or (
+                "delivered_gwh" in arms.columns
+                and not np.allclose(base.delivered_gwh, alt.delivered_gwh, rtol=1e-9, atol=1e-9)
+            )
             or (arms.imported_gross_mwh.abs() > 1e-9).any()
             or (arms.grid_replacement_afternoon_nox_lb.abs() > 1e-9).any()
         ):
-            raise ValueError("Zero-import summary arms must match in window count with finite zero imports")
+            raise ValueError("Zero-import summary arms must match in window count, service, and finite zero imports")
         return pd.DataFrame(
             dict(
                 windows=alt.windows,
@@ -121,8 +128,16 @@ def evaluate_zero_import_parity(df_windows):
         return subset.loc[subset.policy.eq(policy)].set_index(keys).sort_index()
 
     base, alt = policy_rows("Fuel-Min"), policy_rows("min_afternoon_nox")
-    if not (base.index.is_unique and alt.index.is_unique and base.index.equals(alt.index)):
-        raise ValueError("Fuel-Min and min_afternoon_nox must uniquely cover the same windows")
+    if (
+        not (base.index.is_unique and alt.index.is_unique and base.index.equals(alt.index))
+        or base.schedule_sha256.isna().any()
+        or alt.schedule_sha256.isna().any()
+        or (
+            "demand_mwh" in subset.columns
+            and not np.allclose(base.demand_mwh, alt.demand_mwh, rtol=1e-9, atol=1e-9)
+        )
+    ):
+        raise ValueError("Fuel-Min and min_afternoon_nox must uniquely cover the same windows and service")
     rows = pd.DataFrame(
         {
             "changed": base.schedule_sha256.ne(alt.schedule_sha256),

@@ -10,7 +10,7 @@ from scipy.special import expit, logit
 
 
 def classify_six_action_trajectory(k_series, k_open, dual_header, hours_consolidated, hours_split):
-    """Classify a measured trajectory in the precedence order of Note S7.3."""
+    """Classify a measured trajectory in Note S7.3 precedence; return -1 on empty or nonfinite input."""
     k = np.asarray(k_series, float)
     if k.size == 0 or not np.all(np.isfinite(k)):
         return -1
@@ -125,7 +125,9 @@ def _draw_indices(rng, owners, dual_count, draws):
 @lru_cache(maxsize=2)
 def _small_roster_draws(owners, dual_count, draws, seed):
     rng = np.random.Generator(np.random.PCG64(seed))
-    return _draw_indices(rng, owners, dual_count, draws)
+    indices = _draw_indices(rng, owners, dual_count, draws)
+    indices.setflags(write=False)
+    return indices
 
 
 def _assignment_batches(owners, dual_count, draws, seed):
@@ -153,10 +155,19 @@ def kish_studentized_permutation_test(
     ICC. For archived owner means, pass the independently fitted pooled ICC.
     """
     gains = np.asarray(gains, float)
-    counts = np.asarray(counts, int)
+    raw_counts = np.asarray(counts, float)
     dual = np.asarray(is_dual, bool)
-    if not (np.all(np.isfinite(gains)) and np.all(counts > 0)) or len(counts) != len(dual):
-        raise ValueError("Gains must be finite and counts must be positive and aligned with is_dual")
+    if (
+        not (
+            np.all(np.isfinite(gains))
+            and np.all(np.isfinite(raw_counts))
+            and np.all(raw_counts > 0)
+            and np.all(raw_counts == np.floor(raw_counts))
+        )
+        or len(raw_counts) != len(dual)
+    ):
+        raise ValueError("Gains must be finite and counts must be positive integers aligned with is_dual")
+    counts = raw_counts.astype(int)
     if pooled_icc is not None and not (np.isfinite(pooled_icc) and 0.0 <= pooled_icc < 1.0):
         raise ValueError("Supplied pooled_icc must be finite and lie in [0, 1)")
     if min(dual.sum(), (~dual).sum()) < 2 or n_perm < 19:
@@ -175,6 +186,12 @@ def kish_studentized_permutation_test(
         draws[start : start + count] = np.abs(score)
     rank = ceil(0.95 * (n_perm + 1)) - 1
     critical = np.partition(draws, rank)[rank]
+    if se == 0.0:
+        ci95 = (float(d), float(d)) if np.isfinite(critical) else (float("-inf"), float("inf"))
+    elif not np.isfinite(critical):
+        ci95 = (float("-inf"), float("inf"))
+    else:
+        ci95 = (d - critical * se, d + critical * se)
     return dict(
         contrast=d,
         se=se,
@@ -184,7 +201,7 @@ def kish_studentized_permutation_test(
         n_eff_single=ns,
         p_stud=(1 + np.count_nonzero(draws + 1e-12 >= abs(t))) / (1 + n_perm),
         p_perm=(1 + unscaled_tail) / (1 + n_perm),
-        ci95=(d - critical * se, d + critical * se),
+        ci95=ci95,
     )
 
 

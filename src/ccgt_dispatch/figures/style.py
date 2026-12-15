@@ -181,10 +181,10 @@ def draw_halfeye_horizontal(
         return (np.nan, np.nan, np.nan)
     q025, q25, q50, q75, q975 = np.quantile(s, [0.025, 0.25, 0.50, 0.75, 0.975])
     span = max(q975 - q025, 1e-6)
-    lo = min(s.min(), q025 - 0.15 * span)
+    lo = min(s.min(), q025 - 0.35 * span)
     if clip_lower is not None:
         lo = max(lo, clip_lower)
-    xs = np.linspace(lo, max(s.max(), q975 + 0.15 * span), 220)
+    xs = np.linspace(lo, max(s.max(), q975 + 0.35 * span), 220)
     if np.std(s) > 1e-9 and len(np.unique(np.round(s, 6))) >= 10:
         kde = gaussian_kde(s, bw_method=lambda k: k.scotts_factor() * bw_adjust)
         dens = kde(xs)

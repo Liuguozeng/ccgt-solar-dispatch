@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import struct
+import warnings
 import zipfile
 
 import matplotlib.pyplot as plt
@@ -104,18 +105,26 @@ def draw_fleet_map(
     ax_map = fig.add_axes([0.022, 0.599, 0.470, 0.280])
     ax_map.set_axis_off()
 
-    c_polys, c_fcs = [], []
+    c_polys, c_fcs, missing_counties = [], [], []
     for attr, rings in county_shapes:
         st = attr.get("STATEFP", "")
         if st in CONUS_EXCLUDE:
             continue
         geoid = attr.get("GEOID", "").zfill(5)
+        if geoid not in status_map:
+            missing_counties.append(geoid)
         st_oz = status_map.get(geoid, "attainment")
         fc = ROSE_BLUSH if st_oz == "nonattainment" else (FJORD_ICE if st_oz == "maintenance" else "#F6F8FA")
         for r in rings:
             px, py = _albers_xy(r[:, 0], r[:, 1])
             c_polys.append(np.column_stack([px, py]))
             c_fcs.append(fc)
+    if missing_counties:
+        warnings.warn(
+            f"{len(missing_counties)} CONUS counties missing from ozone status table; defaulted to attainment",
+            UserWarning,
+            stacklevel=2,
+        )
 
     s_polys = []
     for attr, rings in state_shapes:

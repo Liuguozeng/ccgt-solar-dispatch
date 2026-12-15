@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ccgt-solar-dispatch"
-version = "1.0.2"
+version = "1.0.3"
 description = "Replication materials for solar load troughs and combined-cycle dispatch"
 authors = [
     {name = "Di Zhao"},

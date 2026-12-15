@@ -4,7 +4,7 @@
 
 When solar generation depresses midday net load, a combined-cycle plant can keep its gas turbines running at part load or shut some down and restart them later. This repository links restart timing to afternoon nitrogen oxides (NOₓ) emissions and compares the dispatch choices available to plants with shared and separate steam headers.
 
-Version 1.0.2 includes 36 curated data files (31 analytical tables, three JSON files and two boundary archives), reference physical and statistical operators, and code to reproduce all 12 manuscript and supplementary tables and all 12 data figures. Raw federal telemetry ingestion and cluster-scale model training scripts will be added upon acceptance.
+Version 1.0.3 includes 36 curated data files (31 analytical tables, three JSON files and two boundary archives), reference physical and statistical operators, and code to reproduce all 12 manuscript and supplementary tables and all 12 data figures. Raw federal telemetry ingestion and cluster-scale model training scripts will be added upon acceptance.
 
 ## Reproduce the study
 
@@ -44,6 +44,6 @@ The tests use the eight archived thin-QR factors in `data/model_diagnostics_qr.j
 
 ## Citation and license
 
-Zhao, Di, and Guo-Zeng Liu (2026). *Solar Load Troughs Align Gas-Turbine Restarts with Afternoon Ozone Windows and Create a Steam-Header Dispatch Divide*. Software, version 1.0.2. [Citation metadata](CITATION.cff)
+Zhao, Di, and Guo-Zeng Liu (2026). *Solar Load Troughs Align Gas-Turbine Restarts with Afternoon Ozone Windows and Create a Steam-Header Dispatch Divide*. Software, version 1.0.3. [Citation metadata](CITATION.cff)
 
 **Data and software licenses.** The [MIT License](LICENSE) covers the software. The curated derived tables use [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/). The primary EPA, EIA, NOAA and U.S. Census source archives are in the U.S. federal public domain.

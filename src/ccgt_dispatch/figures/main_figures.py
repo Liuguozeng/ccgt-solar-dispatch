@@ -1739,13 +1739,28 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
         color=FJORD_DEEP,
         weight="bold",
     )
+    co2_delta = marginal.co2_ton - marginal.co2_ton.at["Fuel-Min"]
+    nox_share_40k = 100.0 * net_change[5] / net_change[-1]
+    co2_share_40k = 100.0 * co2_delta.at["$40,000/ton"] / co2_delta.at["min_afternoon_nox"]
+    ax_a1.annotate(
+        rf"\$40k: {nox_share_40k:.1f}% of Min" + "\n" + rf"({co2_share_40k:.2f}% $\Delta\mathrm{{CO_2}}$)",
+        (xp[5], net_change[5]),
+        xytext=(-14, -34),
+        textcoords="offset points",
+        ha="right",
+        va="top",
+        arrowprops=dict(arrowstyle="->", color=OCHRE_DEEP, lw=0.7, shrinkB=4),
+        fontsize=5.95,
+        color=OCHRE_DEEP,
+        weight="bold",
+    )
     ax_a1.set_ylim(min(float(net_change.min()) * 1.13, -495.0), 42.0)
     ax_a1.text(
         4.0, 34.0, r"\$15k–\$40k", ha="center", va="top", fontsize=6.1, fontweight="bold", color=OCHRE_DEEP
     )
     ax_a1.set_xticks(xp, ["2.5k", "5k", "10k", "15k", "25k", "40k", "Min"], fontsize=6.3)
     ax_a1.set_xlabel("Shadow price (USD/short ton)", fontsize=6.5)
-    ax_a1.set_ylabel(r"$\Delta\mathrm{NO_x}$ vs Fuel ($10^3$ lb)", fontsize=6.5)
+    ax_a1.set_ylabel(r"Fleet $\Delta\mathrm{NO_x}$ vs Fuel ($10^3$ lb)", fontsize=6.5)
     ax_a1.legend(
         frameon=True, facecolor=WHITE, framealpha=0.92, edgecolor="none", fontsize=6.0, loc="lower left"
     )
@@ -1955,13 +1970,24 @@ def fig6(data_dir: Path, fig_dir: Path) -> list[Path]:
     feasibility = internal.windows / internal.eligible_windows
     ratio = feasibility.at["dual_block"] / feasibility.at["single_block"]
     shift = shares.at["dual_block"] / shares.at["single_block"]
-    ax_b_in.set_title(r"Zero-import multi-path (Min-$\mathbf{NO_x}$)", fontsize=6.55, weight="bold", pad=16)
+    us_parity = (
+        fleet[
+            fleet.stratum.eq("all")
+            & fleet.boundary.eq("same_plant_internal")
+            & fleet.policy.eq("min_afternoon_nox")
+        ]
+        .set_index("topology_group")
+        .loc[["dual_block", "single_block"]]
+    )
+    us_feas = us_parity.windows / us_parity.eligible_windows
+    us_ratio = us_feas.at["dual_block"] / us_feas.at["single_block"]
+    ax_b_in.set_title(r"Summer nonattain. (Min-$\mathbf{NO_x}$)", fontsize=6.3, weight="bold", pad=16)
     ax_b_in.text(
         0.5,
         1.03,
-        f"{ratio:.1f}× ≥2 paths · {shift:.2f}× shift",
+        f"{ratio:.1f}× ≥2 paths ({us_ratio:.1f}× US) · {shift:.2f}× shift",
         transform=ax_b_in.transAxes,
-        fontsize=6.25,
+        fontsize=5.85,
         va="bottom",
         ha="center",
         weight="bold",
